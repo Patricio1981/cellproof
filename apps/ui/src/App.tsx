@@ -3,6 +3,7 @@ import type { InspectResponse } from "@cellproof/contracts";
 import * as defaultApi from "./lib/api";
 import { ApiError } from "./lib/api";
 import type { DecodedEvent } from "./lib/sse";
+import { DEFAULT_DEMO_ID } from "./lib/demos";
 import { hudStatus, initialRunState, runReducer } from "./lib/runState";
 import { buildStartRunRequest, configFromInspect, type StudioConfig } from "./lib/studioConfig";
 import { Hud } from "./components/Hud";
@@ -168,6 +169,40 @@ export function App({ api = defaultApi }: { api?: StudioApi }) {
     await consume((onEvent, signal) => api.streamReplay(loadedDemoId, onEvent, signal), ctrl);
   };
 
+  /** One-click entry from the hero: inspect the hero workbook (so Stage 3 has sheets + lineage), then replay. */
+  const startQuickReplay = async () => {
+    const demoId = DEFAULT_DEMO_ID;
+    setInspecting(true);
+    setInspectError(null);
+    let nextConfig: StudioConfig;
+    try {
+      const res = await api.inspectDemoWorkbook(demoId);
+      setInspect(res);
+      nextConfig = configFromInspect(res);
+      setConfig(nextConfig);
+      setLoadedDemoId(demoId);
+      abortRef.current?.abort();
+      activeStreamRef.current = null;
+      lastEventIdRef.current = null;
+      dispatch({ type: "reset" });
+    } catch (err) {
+      setInspectError(`Could not inspect the workbook: ${(err as Error).message}`);
+      setInspecting(false);
+      return;
+    }
+    setInspecting(false);
+
+    abortRef.current?.abort();
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    activeStreamRef.current = null;
+    lastEventIdRef.current = null;
+    setRunError(null);
+    dispatch({ type: "connecting", isRecordedReplay: true, raceVsSingleShot: nextConfig.raceVsSingleShot });
+    setStage(2);
+    await consume((onEvent, signal) => api.streamReplay(demoId, onEvent, signal), ctrl);
+  };
+
   const fetchReport = useCallback((signal?: AbortSignal) => api.fetchBenchmarks(signal), [api]);
 
   const status = hudStatus(run);
@@ -185,24 +220,28 @@ export function App({ api = defaultApi }: { api?: StudioApi }) {
         onOpenBenchmark={() => setStage(4)}
       />
 
-      <nav className="flex gap-1 border-b border-slate-800 bg-slate-950 px-4 pt-2" role="tablist" aria-label="Stages">
-        {STAGES.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            role="tab"
-            aria-selected={stage === s.id}
-            onClick={() => setStage(s.id)}
-            className={`rounded-t px-3 py-1.5 text-sm ${
-              stage === s.id ? "bg-slate-800 text-white" : "text-slate-400 hover:text-slate-200"
-            }`}
-          >
-            {s.label}
-          </button>
-        ))}
+      <nav className="border-b border-slate-200 bg-white" role="tablist" aria-label="Stages">
+        <div className="mx-auto flex w-full max-w-7xl gap-1 overflow-x-auto px-4 pt-2">
+          {STAGES.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              role="tab"
+              aria-selected={stage === s.id}
+              onClick={() => setStage(s.id)}
+              className={`whitespace-nowrap rounded-t px-3 py-2 text-sm ${
+                stage === s.id
+                  ? "border-b-2 border-emerald-600 font-semibold text-slate-900"
+                  : "text-slate-500 hover:text-slate-900"
+              }`}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
       </nav>
 
-      <main className="flex-1 p-4">
+      <main className="mx-auto w-full max-w-7xl flex-1 p-4">
         {stage === 1 && (
           <Stage1Ingest
             inspect={inspect}
@@ -219,6 +258,8 @@ export function App({ api = defaultApi }: { api?: StudioApi }) {
             runError={runError}
             quotaExhausted={quotaExhausted}
             hasApiKey={!!apiKey}
+            onQuickReplay={() => void startQuickReplay()}
+            onOpenBenchmark={() => setStage(4)}
           />
         )}
         {stage === 2 && (
@@ -240,9 +281,11 @@ export function App({ api = defaultApi }: { api?: StudioApi }) {
         {stage === 4 && <Stage4Benchmark fetchReport={fetchReport} />}
       </main>
 
-      <footer className="border-t border-slate-800 px-4 py-2 text-[11px] text-slate-500">
-        CellProof · equivalence is always stated against LibreOffice Calc as the oracle · telemetry values are shown
-        exactly as reported by Fireworks Nexus (N/A when not reported).
+      <footer className="border-t border-slate-200 bg-white px-4 py-2 text-[11px] text-slate-500">
+        <div className="mx-auto w-full max-w-7xl">
+          CellProof · equivalence is always stated against LibreOffice Calc as the oracle · telemetry values are shown
+          exactly as reported by Fireworks Nexus (N/A when not reported).
+        </div>
       </footer>
     </div>
   );

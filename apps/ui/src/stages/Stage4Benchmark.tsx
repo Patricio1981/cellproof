@@ -8,7 +8,7 @@ export interface Stage4Props {
 
 function PassFail({ verified }: { verified: boolean }) {
   return (
-    <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${verified ? "bg-emerald-700 text-white" : "bg-rose-700 text-white"}`}>
+    <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${verified ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"}`}>
       {verified ? "Pass" : "Fail"}
     </span>
   );
@@ -16,9 +16,9 @@ function PassFail({ verified }: { verified: boolean }) {
 
 function OriginBadge({ origin }: { origin: BenchmarkWorkbookResult["origin"] }) {
   return origin === "external_third_party" ? (
-    <span className="rounded border border-sky-500/60 px-1.5 py-0.5 text-[10px] text-sky-200">External Third-Party</span>
+    <span className="rounded border border-sky-300 bg-sky-50 px-1.5 py-0.5 text-[10px] text-sky-800">External Third-Party</span>
   ) : (
-    <span className="rounded border border-slate-500 px-1.5 py-0.5 text-[10px] text-slate-300">Buildathon MIT</span>
+    <span className="rounded border border-slate-300 bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-700">Buildathon MIT</span>
   );
 }
 
@@ -55,7 +55,7 @@ function FailureNotesCell({ r }: { r: BenchmarkWorkbookResult }) {
     <div className="flex flex-col gap-1">
       {partial && (
         <span
-          className="self-start rounded bg-amber-900/60 px-1.5 py-0.5 text-[11px] font-semibold text-amber-100"
+          className="self-start rounded border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-900"
           data-testid="partial-convergence"
         >
           {formatInt(r.tournament.passedCases)}/{formatInt(r.casesExecuted)} passed (
@@ -63,14 +63,14 @@ function FailureNotesCell({ r }: { r: BenchmarkWorkbookResult }) {
         </span>
       )}
       {primary.map((p) => (
-        <span key={p} className={NAME_GUARD.test(p) ? "font-medium text-rose-200" : undefined}>
+        <span key={p} className={NAME_GUARD.test(p) ? "font-medium text-rose-700" : undefined}>
           {p}
         </span>
       ))}
       {details.length > 0 && (
         <details>
-          <summary className="cursor-pointer text-[11px] text-slate-400">Manifest / inspect notes ({details.length})</summary>
-          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-400">
+          <summary className="cursor-pointer text-[11px] text-slate-500">Manifest / inspect notes ({details.length})</summary>
+          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-500">
             {details.map((d, i) => (
               <li key={`${i}-${d}`}>{d}</li>
             ))}
@@ -82,12 +82,15 @@ function FailureNotesCell({ r }: { r: BenchmarkWorkbookResult }) {
 }
 
 function SummaryCard({ title, value, detail, tone }: { title: string; value: string; detail: string; tone: "emerald" | "slate" | "amber" }) {
-  const border = { emerald: "border-emerald-600/70", slate: "border-slate-700", amber: "border-amber-600/70" }[tone];
+  const accent = { emerald: "border-t-emerald-500", slate: "border-t-slate-400", amber: "border-t-amber-500" }[tone];
   return (
-    <div className={`rounded-lg border ${border} bg-slate-900 p-3`} data-testid="benchmark-kpi">
-      <p className="text-[11px] uppercase tracking-wider text-slate-400">{title}</p>
-      <p className="mt-0.5 text-xl font-semibold text-slate-100">{value}</p>
-      <p className="mt-0.5 text-xs text-slate-400">{detail}</p>
+    <div
+      className={`rounded-xl border border-slate-200 border-t-4 ${accent} bg-white p-3 shadow-sm`}
+      data-testid="benchmark-kpi"
+    >
+      <p className="text-[11px] uppercase tracking-wider text-slate-500">{title}</p>
+      <p className="mt-0.5 text-xl font-semibold text-slate-900">{value}</p>
+      <p className="mt-0.5 text-xs text-slate-500">{detail}</p>
     </div>
   );
 }
@@ -136,28 +139,31 @@ export function BenchmarkSummary({ report }: { report: BenchmarkReport }) {
 export function BenchmarkTable({ report }: { report: BenchmarkReport }) {
   if (report.results.length === 0) {
     return (
-      <div className="rounded-lg border border-slate-800 bg-slate-900 p-8 text-center text-sm text-slate-400" data-testid="benchmark-empty">
+      <div
+        className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm"
+        data-testid="benchmark-empty"
+      >
         No benchmark results have been recorded yet. Results appear here only after real runs complete — nothing is
         estimated.
       </div>
     );
   }
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-800">
+    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
       <table className="w-full border-collapse text-left text-xs" aria-label="Benchmark results">
-        <thead className="bg-slate-800 text-slate-300">
+        <thead className="bg-slate-100 text-slate-700">
           <tr>
             <th className="px-2 py-1.5 font-medium" rowSpan={2}>Workbook</th>
             <th className="px-2 py-1.5 font-medium" rowSpan={2}>Cases executed</th>
-            <th className="border-l border-slate-700 px-2 py-1 text-center font-medium" colSpan={3}>Single-shot</th>
-            <th className="border-l border-slate-700 px-2 py-1 text-center font-medium" colSpan={4}>Nexus Tournament</th>
-            <th className="border-l border-slate-700 px-2 py-1.5 font-medium" rowSpan={2}>Limits / Failure Notes</th>
+            <th className="border-l border-slate-200 px-2 py-1 text-center font-medium" colSpan={3}>Single-shot</th>
+            <th className="border-l border-slate-200 px-2 py-1 text-center font-medium" colSpan={4}>Nexus Tournament</th>
+            <th className="border-l border-slate-200 px-2 py-1.5 font-medium" rowSpan={2}>Limits / Failure Notes</th>
           </tr>
-          <tr className="text-[11px] text-slate-400">
-            <th className="border-l border-slate-700 px-2 py-1 font-normal">Pass/Fail</th>
+          <tr className="text-[11px] text-slate-500">
+            <th className="border-l border-slate-200 px-2 py-1 font-normal">Pass/Fail</th>
             <th className="px-2 py-1 font-normal">Divergences</th>
             <th className="px-2 py-1 font-normal">Time</th>
-            <th className="border-l border-slate-700 px-2 py-1 font-normal">Pass/Fail</th>
+            <th className="border-l border-slate-200 px-2 py-1 font-normal">Pass/Fail</th>
             <th className="px-2 py-1 font-normal">Divergences</th>
             <th className="px-2 py-1 font-normal" title="Time to verified app">TTVA</th>
             <th className="px-2 py-1 font-normal">Tokens / Turns</th>
@@ -165,32 +171,36 @@ export function BenchmarkTable({ report }: { report: BenchmarkReport }) {
         </thead>
         <tbody>
           {report.results.map((r) => (
-            <tr key={r.workbookId} className="align-top odd:bg-slate-900 even:bg-slate-900/60" data-testid="benchmark-row">
+            <tr
+              key={r.workbookId}
+              className="align-top odd:bg-white even:bg-slate-50/70"
+              data-testid="benchmark-row"
+            >
               <td className="px-2 py-1.5">
-                <div className="font-medium text-slate-100">{r.filename}</div>
-                <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-slate-400">
+                <div className="font-medium text-slate-900">{r.filename}</div>
+                <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-slate-500">
                   <OriginBadge origin={r.origin} />
                   <span>{r.license}</span>
                   <span>· {r.domain}</span>
                 </div>
               </td>
-              <td className="px-2 py-1.5 font-mono text-slate-200">{formatInt(r.casesExecuted)}</td>
-              <td className="border-l border-slate-800 px-2 py-1.5">
+              <td className="px-2 py-1.5 font-mono text-slate-800">{formatInt(r.casesExecuted)}</td>
+              <td className="border-l border-slate-200 px-2 py-1.5">
                 <PassFail verified={r.singleShot.verified} />
               </td>
-              <td className="px-2 py-1.5 font-mono text-slate-200">{formatInt(r.singleShot.residualDivergences)}</td>
-              <td className="px-2 py-1.5 font-mono text-slate-200">{formatMs(r.singleShot.timeToFinishMs)}</td>
-              <td className="border-l border-slate-800 px-2 py-1.5">
+              <td className="px-2 py-1.5 font-mono text-slate-800">{formatInt(r.singleShot.residualDivergences)}</td>
+              <td className="px-2 py-1.5 font-mono text-slate-800">{formatMs(r.singleShot.timeToFinishMs)}</td>
+              <td className="border-l border-slate-200 px-2 py-1.5">
                 <PassFail verified={r.tournament.verified} />
               </td>
-              <td className="px-2 py-1.5 font-mono text-slate-200">{formatInt(r.tournament.residualDivergences)}</td>
-              <td className="px-2 py-1.5 font-mono text-slate-200">
+              <td className="px-2 py-1.5 font-mono text-slate-800">{formatInt(r.tournament.residualDivergences)}</td>
+              <td className="px-2 py-1.5 font-mono text-slate-800">
                 {r.tournament.verified ? formatMs(r.tournament.timeToVerifiedMs) : "Not verified"}
               </td>
-              <td className="px-2 py-1.5 font-mono text-slate-200">
+              <td className="px-2 py-1.5 font-mono text-slate-800">
                 {formatInt(r.tournament.totalTokens)} / {formatInt(r.tournament.turns)}
               </td>
-              <td className="max-w-72 border-l border-slate-800 px-2 py-1.5 text-slate-300">
+              <td className="max-w-72 border-l border-slate-200 px-2 py-1.5 text-slate-700">
                 <FailureNotesCell r={r} />
               </td>
             </tr>
@@ -218,11 +228,11 @@ export function Stage4Benchmark({ fetchReport }: Stage4Props) {
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <h2 className="text-lg font-semibold text-slate-100">Benchmark — Single-shot vs Nexus Tournament</h2>
-        <p className="text-sm text-slate-400">
+        <h2 className="text-lg font-semibold text-slate-900">Benchmark — Single-shot vs Nexus Tournament</h2>
+        <p className="text-sm text-slate-600">
           Paired metrics on the same oracle cases per workbook. Failures are reported as-is.
         </p>
-        <p className="mt-1 text-[11px] text-slate-400" data-testid="benchmark-methodology">
+        <p className="mt-1 text-[11px] text-slate-500" data-testid="benchmark-methodology">
           Case counts here come from manifest-pinned I/O cells and a fixed seed (benchmarks/manifest.json), e.g. 104 on the
           hero and 100 on tiered commission.
           <br />
@@ -236,11 +246,11 @@ export function Stage4Benchmark({ fetchReport }: Stage4Props) {
         )}
       </div>
       {error && (
-        <p role="alert" className="rounded border border-rose-700 bg-rose-950/50 p-2 text-sm text-rose-200">
+        <p role="alert" className="rounded-lg border border-rose-300 bg-rose-50 p-2 text-sm text-rose-900">
           Could not load benchmark results: {error}
         </p>
       )}
-      {!report && !error && <p className="text-sm text-slate-400">Loading benchmark results…</p>}
+      {!report && !error && <p className="text-sm text-slate-500">Loading benchmark results…</p>}
       {report && <BenchmarkSummary report={report} />}
       {report && <BenchmarkTable report={report} />}
     </div>

@@ -249,7 +249,7 @@ describe("live run end-to-end (fake Nexus + fake oracle, real sandbox)", () => {
     expect(zip.headers.get("content-disposition")).toContain("cellproof-toy-quote.zip");
     const files = unzipSync(new Uint8Array(await zip.arrayBuffer()));
     expect(Object.keys(files).sort()).toEqual(
-      ["README.md", "package.json", "src/calculate.ts", "src/ui-config.json", "tests/calculate.test.ts", "tsconfig.json", "verification-certificate.json"],
+      ["README.md", "app.html", "package.json", "src/calculate.ts", "src/ui-config.json", "tests/calculate.test.ts", "tsconfig.json", "verification-certificate.json"],
     );
   });
 });

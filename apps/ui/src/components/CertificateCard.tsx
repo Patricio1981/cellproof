@@ -15,55 +15,55 @@ export function CertificateCard({
   const verified = certificate.status === "verified";
   return (
     <section
-      className={`rounded-lg border p-3 ${verified ? "border-emerald-600 bg-emerald-950/30" : "border-rose-600 bg-rose-950/40"}`}
+      className={`rounded-xl border p-3 shadow-sm ${verified ? "border-emerald-300 bg-emerald-50/60" : "border-rose-300 bg-rose-50/60"}`}
       aria-label="Verification Certificate"
     >
-      <h3 className="text-sm font-semibold text-slate-100">Verification Certificate</h3>
+      <h3 className="text-sm font-semibold text-slate-900">Verification Certificate</h3>
       {verified ? (
-        <p className="mt-1 text-sm font-semibold text-emerald-200" data-testid="certificate-headline">
+        <p className="mt-1 text-sm font-semibold text-emerald-800" data-testid="certificate-headline">
           {certificateHeadline(certificate)}
         </p>
       ) : (
-        <p className="mt-1 text-sm font-semibold text-rose-200">No verified implementation found</p>
+        <p className="mt-1 text-sm font-semibold text-rose-800">No verified implementation found</p>
       )}
-      <p className="mt-1 text-xs text-slate-300">{certificate.honestStatement}</p>
+      <p className="mt-1 text-xs text-slate-700">{certificate.honestStatement}</p>
 
-      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-slate-300 sm:grid-cols-3">
+      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-slate-700 sm:grid-cols-3">
         <div>
-          <dt className="inline text-slate-400">Cases executed: </dt>
+          <dt className="inline text-slate-500">Cases executed: </dt>
           <dd className="inline">{formatInt(certificate.casesExecuted)}</dd>
         </div>
         <div>
-          <dt className="inline text-slate-400">Train / held-out: </dt>
+          <dt className="inline text-slate-500">Train / held-out: </dt>
           <dd className="inline">
             {certificate.trainCases} / {certificate.heldOutCases}
           </dd>
         </div>
         <div>
-          <dt className="inline text-slate-400">Divergences: </dt>
+          <dt className="inline text-slate-500">Divergences: </dt>
           <dd className="inline">
             {certificate.trainDivergences} train + {certificate.heldOutDivergences} held-out
           </dd>
         </div>
         <div>
-          <dt className="inline text-slate-400">Tolerance: </dt>
+          <dt className="inline text-slate-500">Tolerance: </dt>
           <dd className="inline">
             {certificate.tolerance.mode} (abs {certificate.tolerance.absTol}, rel {certificate.tolerance.relTol})
           </dd>
         </div>
         <div>
-          <dt className="inline text-slate-400">Seed: </dt>
+          <dt className="inline text-slate-500">Seed: </dt>
           <dd className="inline">{certificate.seed}</dd>
         </div>
         <div>
-          <dt className="inline text-slate-400">Generated: </dt>
+          <dt className="inline text-slate-500">Generated: </dt>
           <dd className="inline">{certificate.generatedAt}</dd>
         </div>
       </dl>
 
       {certificate.testedDomainSummary.length > 0 && (
-        <details className="mt-2 text-xs text-slate-300">
-          <summary className="cursor-pointer text-slate-400">Tested input domain</summary>
+        <details className="mt-2 text-xs text-slate-700">
+          <summary className="cursor-pointer text-slate-600">Tested input domain</summary>
           <ul className="mt-1 space-y-0.5 font-mono">
             {certificate.testedDomainSummary.map((d) => (
               <li key={d.inputId}>
@@ -75,7 +75,7 @@ export function CertificateCard({
       )}
 
       {certificate.outOfScopeWarnings.length > 0 && (
-        <div className="mt-2 rounded border border-amber-600/60 bg-amber-950/30 p-2 text-xs text-amber-200">
+        <div className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
           <p className="font-semibold">Out of scope</p>
           <ul className="list-disc pl-5">
             {certificate.outOfScopeWarnings.map((w) => (
@@ -86,13 +86,18 @@ export function CertificateCard({
       )}
 
       {exportHref && verified && (
-        <a
-          href={exportHref}
-          download
-          className="mt-3 inline-block rounded bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-900 hover:bg-white"
-        >
-          Export Code &amp; Tests (.zip)
-        </a>
+        <div className="mt-3">
+          <a
+            href={exportHref}
+            download
+            className="inline-block rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
+          >
+            Export Code &amp; Tests (.zip)
+          </a>
+          <p className="mt-1.5 text-[11px] text-slate-500">
+            Includes standalone offline app.html, calculate.ts, Vitest suite &amp; certificate.
+          </p>
+        </div>
       )}
     </section>
   );

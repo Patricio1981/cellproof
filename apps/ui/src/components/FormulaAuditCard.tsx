@@ -11,9 +11,9 @@ export function isAuditBlocking(audit: FormulaAudit): boolean {
 
 function Chip({ name, tone, title }: { name: string; tone: "green" | "amber" | "red"; title?: string }) {
   const styles = {
-    green: "border-emerald-500/50 bg-emerald-500/15 text-emerald-200",
-    amber: "border-amber-500/50 bg-amber-500/15 text-amber-200",
-    red: "border-rose-500/60 bg-rose-500/20 text-rose-200",
+    green: "border-emerald-200 bg-emerald-50 text-emerald-800",
+    amber: "border-amber-300 bg-amber-50 text-amber-900",
+    red: "border-rose-300 bg-rose-50 text-rose-800",
   }[tone];
   return (
     <span className={`rounded border px-1.5 py-0.5 font-mono text-xs ${styles}`} title={title} data-tone={tone}>
@@ -25,16 +25,16 @@ function Chip({ name, tone, title }: { name: string; tone: "green" | "amber" | "
 export function FormulaAuditCard({ audit }: { audit: FormulaAudit }) {
   const blocking = isAuditBlocking(audit);
   return (
-    <section className="rounded-lg border border-slate-800 bg-slate-900 p-3" aria-label="Formula Audit">
+    <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm" aria-label="Formula Audit">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-slate-100">Formula Audit</h3>
-        <span className={`text-xs ${blocking ? "text-rose-300" : "text-emerald-300"}`}>
+        <h3 className="text-sm font-semibold text-slate-900">Formula Audit</h3>
+        <span className={`text-xs font-medium ${blocking ? "text-rose-700" : "text-emerald-700"}`}>
           {blocking ? "Blocked — cannot be verified" : "Ready to verify"}
         </span>
       </div>
 
       {blocking && (
-        <div role="alert" className="mt-2 rounded border border-rose-600 bg-rose-950/60 p-2 text-xs text-rose-100">
+        <div role="alert" className="mt-2 rounded-lg border border-rose-300 bg-rose-50 p-2 text-xs text-rose-900">
           <p className="font-semibold">This workbook cannot be turned into a verified app as-is:</p>
           <ul className="mt-1 list-disc pl-5">
             {audit.hasMacros && <li>Contains macros (VBA). Macros are never executed or translated.</li>}
@@ -58,7 +58,7 @@ export function FormulaAuditCard({ audit }: { audit: FormulaAudit }) {
 
       <div className="mt-3 space-y-2">
         <div>
-          <p className="text-[10px] uppercase tracking-wider text-slate-400">Supported</p>
+          <p className="text-[10px] uppercase tracking-wider text-slate-500">Supported</p>
           <div className="mt-1 flex flex-wrap gap-1">
             {audit.whitelistedFunctions.length === 0 ? (
               <span className="text-xs text-slate-500">No functions detected</span>
@@ -70,7 +70,7 @@ export function FormulaAuditCard({ audit }: { audit: FormulaAudit }) {
 
         {audit.bestEffortFunctions.length > 0 && (
           <div>
-            <p className="text-[10px] uppercase tracking-wider text-amber-300">Best effort</p>
+            <p className="text-[10px] uppercase tracking-wider text-amber-700">Best effort</p>
             <div className="mt-1 flex flex-wrap gap-1">
               {audit.bestEffortFunctions.map((f) => (
                 <Chip
@@ -81,7 +81,7 @@ export function FormulaAuditCard({ audit }: { audit: FormulaAudit }) {
                 />
               ))}
             </div>
-            <p className="mt-1 text-xs text-amber-200/80">
+            <p className="mt-1 text-xs text-amber-800/80">
               Dynamic-array (spill) results are verified only as the snapshot LibreOffice evaluates; spill-range
               resizing is not guaranteed.
             </p>
@@ -90,13 +90,13 @@ export function FormulaAuditCard({ audit }: { audit: FormulaAudit }) {
 
         {audit.volatileFunctions.length > 0 && (
           <div>
-            <p className="text-[10px] uppercase tracking-wider text-amber-300">Volatile</p>
+            <p className="text-[10px] uppercase tracking-wider text-amber-700">Volatile</p>
             <div className="mt-1 flex flex-wrap gap-1">
               {audit.volatileFunctions.map((f) => (
                 <Chip key={f} name={f} tone="amber" title="Volatile: recalculates on every evaluation" />
               ))}
             </div>
-            <p className="mt-1 text-xs text-amber-200/80">
+            <p className="mt-1 text-xs text-amber-800/80">
               Volatile functions change on every recalculation; their values are treated as per-evaluation snapshots
               and may not be reproducible.
             </p>
@@ -104,7 +104,7 @@ export function FormulaAuditCard({ audit }: { audit: FormulaAudit }) {
         )}
 
         {audit.warnings.length > 0 && (
-          <ul className="list-disc pl-5 text-xs text-amber-200/90">
+          <ul className="list-disc pl-5 text-xs text-amber-800/90">
             {audit.warnings.map((w) => (
               <li key={w}>{w}</li>
             ))}

@@ -478,6 +478,8 @@ export function createApp(deps: AppDeps): EngineApp {
       suite: run.suite,
       tolerance: run.tolerance,
       isRecordedReplay: run.isRecordedReplay,
+      inputs: run.inputs,
+      sheets: run.inspect?.sheets ?? [],
     });
     return c.body(new Uint8Array(bytes), 200, {
       "Content-Type": "application/zip",

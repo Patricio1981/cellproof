@@ -53,12 +53,12 @@ function InputControl({
 }) {
   const label = spec?.label ?? fieldId;
   const id = `input-${fieldId}`;
-  const cls = "w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 text-sm text-slate-100";
+  const cls = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20";
   const type = spec?.valueType ?? "string";
 
   if (type === "boolean") {
     return (
-      <label className="flex items-center gap-2 text-sm text-slate-200" htmlFor={id}>
+      <label className="flex items-center gap-2 text-sm text-slate-800" htmlFor={id}>
         <input
           id={id}
           type="checkbox"
@@ -118,7 +118,7 @@ function InputControl({
 
   return (
     <div className="flex flex-col gap-0.5">
-      <label htmlFor={id} className="text-xs text-slate-300">
+      <label htmlFor={id} className="text-xs text-slate-700">
         {label}
         {spec?.cellRef && label.trim().toLowerCase() !== spec.cellRef.trim().toLowerCase() && (
           <span className="ml-1 font-mono text-[10px] text-slate-500">{spec.cellRef}</span>
@@ -251,7 +251,7 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
 
   if (!completed || !inspect) {
     return (
-      <div className="rounded-lg border border-slate-800 bg-slate-900 p-8 text-center text-sm text-slate-400">
+      <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
         The verified app appears here once a tournament run completes.
       </div>
     );
@@ -260,9 +260,9 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
   if (!artifact) {
     return (
       <div className="flex flex-col gap-3">
-        <section role="alert" className="rounded-lg border-2 border-rose-600 bg-rose-950/60 p-3">
-          <h2 className="text-base font-bold text-rose-100">No verified implementation found</h2>
-          <p className="mt-1 text-sm text-rose-200">
+        <section role="alert" className="rounded-xl border-2 border-rose-300 bg-rose-50 p-3 shadow-sm">
+          <h2 className="text-base font-bold text-rose-900">No verified implementation found</h2>
+          <p className="mt-1 text-sm text-rose-800">
             No app is generated from an unverified candidate. See Stage 2 for the best candidate&apos;s divergences.
           </p>
         </section>
@@ -316,7 +316,7 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
     <div className="grid min-h-0 gap-3 lg:grid-cols-2">
       {/* Left: read-only original workbook with deterministic lineage */}
       <div className="flex min-w-0 flex-col gap-2">
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-slate-500">
           Original workbook (read-only). Click an output card to trace its upstream cells through the oracle&apos;s
           dependency graph.
         </p>
@@ -335,12 +335,12 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
         </div>
 
         {lineage && selectedCard && (
-          <section ref={lineageRef} className="rounded-lg border border-amber-500/50 bg-slate-900 p-3" aria-label="Why this value?">
-            <h3 className="text-sm font-semibold text-amber-200">
+          <section ref={lineageRef} className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 shadow-sm" aria-label="Why this value?">
+            <h3 className="text-sm font-semibold text-amber-900">
               Why this value? — {labelFor(selectedCard)}
               <CellRefTag label={labelFor(selectedCard)} cellRef={selectedCard.cellRef} />
             </h3>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-slate-600">
               Deterministic lineage from the workbook&apos;s dependency graph · values from{" "}
               {intermediates.source === "live"
                 ? `${oracleName} for the inputs sent at the last Compare Live (${live?.at.toLocaleTimeString("en-US")})`
@@ -350,7 +350,7 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
               <div
                 role="status"
                 data-testid="trace-mismatch-banner"
-                className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded border border-amber-500/60 bg-amber-500/10 px-2 py-1.5 text-xs text-amber-100"
+                className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1.5 text-xs text-amber-900"
               >
                 <span>
                   {intermediates.source === "baseline"
@@ -361,7 +361,7 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
                   type="button"
                   onClick={runCompare}
                   disabled={liveBusy || !result}
-                  className="rounded bg-amber-600 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-amber-500 disabled:opacity-50"
+                  className="rounded bg-amber-600 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
                 >
                   {liveBusy ? "Comparing…" : "Compare Live now"}
                 </button>
@@ -375,15 +375,15 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
                   style={{ paddingLeft: `${Math.min(item.step.depth, 8) * 12}px` }}
                   data-testid="lineage-step"
                 >
-                  <span className="text-slate-100">{item.step.ref}</span>
+                  <span className="text-slate-900">{item.step.ref}</span>
                   {item.step.isRange ? (
-                    <span className="text-slate-400">
+                    <span className="text-slate-600">
                       range · {item.step.cellCount} cells{item.step.rangeTruncated ? " (truncated)" : ""}
                     </span>
                   ) : (
                     <>
-                      {item.formula && <span className="text-sky-300">{item.formula}</span>}
-                      <span className="text-amber-200" data-testid="lineage-value">
+                      {item.formula && <span className="text-sky-700">{item.formula}</span>}
+                      <span className="text-amber-800" data-testid="lineage-value">
                         = {item.value ? formatCellValue(item.value) : "N/A"}
                       </span>
                       <span className="text-[10px] text-slate-500">{SOURCE_LABELS[item.source]}</span>
@@ -392,15 +392,15 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
                 </li>
               ))}
             </ol>
-            <details className="mt-3 rounded border border-slate-800 p-2" data-testid="candidate-debug-trace">
-              <summary className="cursor-pointer text-xs text-slate-400">Candidate Debug Trace</summary>
+            <details className="mt-3 rounded-lg border border-slate-200 bg-white/70 p-2" data-testid="candidate-debug-trace">
+              <summary className="cursor-pointer text-xs text-slate-600">Candidate Debug Trace</summary>
               <p className="mt-1 text-[11px] text-slate-500">
                 Self-reported by the generated code. Not used for lineage and not verified.
               </p>
               {debugTrace.length === 0 ? (
                 <p className="mt-1 text-xs text-slate-500">No trace reported for this output.</p>
               ) : (
-                <ol className="mt-1 space-y-0.5 font-mono text-[11px] text-slate-400">
+                <ol className="mt-1 space-y-0.5 font-mono text-[11px] text-slate-600">
                   {debugTrace.map((t, i) => (
                     <li key={`${t.cellRef}-${i}`}>
                       {t.cellRef} · {t.label}
@@ -416,14 +416,14 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
 
       {/* Right: fixed React shell driven by uiConfig + live calculate() */}
       <div className="flex min-w-0 flex-col gap-3">
-        <section className="rounded-lg border border-slate-800 bg-slate-900 p-3" aria-label="Verified app">
-          <h2 className="text-lg font-semibold text-slate-100">{ui.title}</h2>
-          <p className="text-sm text-slate-400">{ui.description}</p>
+        <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm" aria-label="Verified app">
+          <h2 className="text-lg font-semibold text-slate-900">{ui.title}</h2>
+          <p className="text-sm text-slate-500">{ui.description}</p>
 
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             {ui.inputGroups.map((group) => (
-              <fieldset key={group.groupName} className="rounded border border-slate-800 p-2">
-                <legend className="px-1 text-xs font-medium text-slate-400">{group.groupName}</legend>
+              <fieldset key={group.groupName} className="rounded-lg border border-slate-200 bg-slate-50/60 p-2">
+                <legend className="px-1 text-xs font-medium text-slate-600">{group.groupName}</legend>
                 <div className="flex flex-col gap-2">
                   {group.fieldIds.map((fid) => (
                     <InputControl
@@ -440,7 +440,7 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
           </div>
 
           {calcError && (
-            <p role="alert" className="mt-2 rounded border border-rose-700 bg-rose-950/50 p-2 text-xs text-rose-200">
+            <p role="alert" className="mt-2 rounded-lg border border-rose-300 bg-rose-50 p-2 text-xs text-rose-900">
               {calcError}
             </p>
           )}
@@ -451,6 +451,7 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
               const selected = card.outputId === selectedOutputId;
               const primary = isPrimary(card);
               const label = labelFor(card);
+              const base = primary ? "bg-emerald-50/70 border-emerald-300" : "bg-white border-slate-200 hover:border-slate-300";
               return (
                 <button
                   key={card.outputId}
@@ -458,42 +459,44 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
                   onClick={() => setSelectedOutputId(card.outputId)}
                   data-testid={`output-card-${card.outputId}`}
                   data-primary={primary ? "true" : undefined}
-                  className={`rounded-lg border p-2 text-left transition ${
-                    selected ? "border-amber-400 bg-amber-500/10" : "border-slate-700 hover:border-slate-500"
+                  className={`rounded-lg border p-3 text-left shadow-sm transition ${
+                    selected ? "border-amber-400 bg-amber-50 ring-2 ring-amber-200" : base
                   } ${primary ? "sm:col-span-2" : ""}`}
                   title="Why this value? Click to trace its lineage"
                 >
-                  <span className="block text-xs text-slate-400">
+                  <span className="block text-xs text-slate-500">
                     {label}
                     <CellRefTag label={label} cellRef={card.cellRef} />
                   </span>
                   <span
-                    className={`block font-mono ${primary ? "text-2xl" : "text-lg"} text-emerald-200`}
+                    className={`block font-mono ${primary ? "text-2xl font-bold text-emerald-800" : "text-lg font-semibold text-slate-900"}`}
                     data-testid={`output-value-${card.outputId}`}
                   >
                     {result ? formatDisplayValue(value, ui.formatting[card.outputId]) : "…"}
                   </span>
-                  <span className="text-[10px] text-amber-300/80">Why this value?</span>
+                  <span className="text-[10px] text-amber-700/80">Why this value?</span>
                 </button>
               );
             })}
           </div>
         </section>
 
-        <section className="rounded-lg border border-slate-800 bg-slate-900 p-3" aria-label="Compare Live vs LibreOffice">
+        <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm" aria-label="Compare Live vs LibreOffice">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={runCompare}
               disabled={liveBusy || !result}
-              className="rounded bg-sky-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-sky-500 disabled:opacity-50"
+              className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
             >
               {liveBusy ? "Comparing…" : "Compare Live vs LibreOffice"}
             </button>
             {live && (
               <span
-                className={`rounded px-2 py-0.5 text-xs font-semibold ${
-                  diffCount === 0 ? "bg-emerald-700 text-white" : "bg-rose-700 text-white"
+                className={`rounded border px-2 py-0.5 text-xs font-semibold ${
+                  diffCount === 0
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                    : "border-rose-300 bg-rose-600 text-white"
                 }`}
                 data-testid="compare-status"
               >
@@ -501,46 +504,48 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
               </span>
             )}
             {live && (
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-slate-500">
                 {oracleName} · {live.response.oracleEngineUsed} · {formatMs(live.response.oracleLatencyMs)}
               </span>
             )}
           </div>
           {liveError && (
-            <p role="alert" className="mt-2 text-xs text-rose-300">
+            <p role="alert" className="mt-2 text-xs text-rose-700">
               {liveError}
             </p>
           )}
           {live && inputsChangedSinceLive && (
-            <p className="mt-1 text-[11px] text-amber-300">Inputs changed since this comparison. Run it again to refresh.</p>
+            <p className="mt-1 text-[11px] text-amber-700">Inputs changed since this comparison. Run it again to refresh.</p>
           )}
           {live && (
             <table className="mt-2 w-full text-left text-xs" aria-label="Live comparison">
-              <thead className="text-slate-400">
+              <thead className="border-b border-slate-200 text-slate-500">
                 <tr>
-                  <th className="font-normal">Output</th>
-                  <th className="font-normal">App (this browser)</th>
-                  <th className="font-normal">{oracleName}</th>
-                  <th className="font-normal">Result</th>
+                  <th className="py-1 font-medium">Output</th>
+                  <th className="py-1 font-medium">App (this browser)</th>
+                  <th className="py-1 font-medium">{oracleName}</th>
+                  <th className="py-1 font-medium">Result</th>
                 </tr>
               </thead>
               <tbody className="font-mono">
                 {compareRows.map((r) => (
-                  <tr key={r.card.outputId}>
-                    <td className="py-0.5 text-slate-300">
+                  <tr key={r.card.outputId} className="border-b border-slate-100 last:border-0">
+                    <td className="py-1 text-slate-700">
                       {labelFor(r.card)}
                       <CellRefTag label={labelFor(r.card)} cellRef={r.card.cellRef} />
                     </td>
-                    <td className="text-slate-100">{formatCellValue(r.actual)}</td>
-                    <td className="text-slate-100">{formatCellValue(r.expected)}</td>
-                    <td className={r.match ? "text-emerald-300" : "text-rose-300"}>{r.match ? "Match" : "Diff"}</td>
+                    <td className="py-1 text-slate-900">{formatCellValue(r.actual)}</td>
+                    <td className="py-1 text-slate-900">{formatCellValue(r.expected)}</td>
+                    <td className={`py-1 font-semibold ${r.match ? "text-emerald-700" : "text-rose-700"}`}>
+                      {r.match ? "Match" : "Diff"}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           )}
           {live && live.response.allMatch !== (diffCount === 0) && (
-            <p className="mt-1 text-[11px] text-amber-300">
+            <p className="mt-1 text-[11px] text-amber-700">
               Note: the server-side sandbox reported {live.response.allMatch ? "a full match" : `${live.response.diffs.length} diff(s)`},
               which differs from this browser&apos;s result.
             </p>
