@@ -1,0 +1,86 @@
+{
+  "generatedAt": "2026-12-15T03:24:38.359Z",
+  "files": [
+    {
+      "id": "ironcalc_invoice",
+      "role": "benchmark",
+      "source": "reused",
+      "ok": true,
+      "expected": "1b98e69f3481a56534cbefd089a8bb7f933d1fd19e8aebd77a0f5c4376e8e0df",
+      "actual": "1b98e69f3481a56534cbefd089a8bb7f933d1fd19e8aebd77a0f5c4376e8e0df",
+      "bytes": 16811
+    },
+    {
+      "id": "ironcalc_travel_expenses",
+      "role": "benchmark",
+      "source": "reused",
+      "ok": true,
+      "expected": "45309189e60959d2ff788c0071da3af28c3ecc92c07e41bdde2f22f3c588e295",
+      "actual": "45309189e60959d2ff788c0071da3af28c3ecc92c07e41bdde2f22f3c588e295",
+      "bytes": 21899
+    },
+    {
+      "id": "ironcalc_weekly_timesheet",
+      "role": "benchmark",
+      "source": "reused",
+      "ok": true,
+      "expected": "b81160fb0edf01a17cf388bd66f8dbdeecbfe511337e46880cd3b39e629a2ee0",
+      "actual": "b81160fb0edf01a17cf388bd66f8dbdeecbfe511337e46880cd3b39e629a2ee0",
+      "bytes": 15625
+    },
+    {
+      "id": "ironcalc_pmt_suite",
+      "role": "audited-substitute",
+      "source": "reused",
+      "ok": true,
+      "expected": "602904b17011854d7c214a1764ea6ef13cb3ba7c471cdb1d8b1a7867d2438e16",
+      "actual": "602904b17011854d7c214a1764ea6ef13cb3ba7c471cdb1d8b1a7867d2438e16",
+      "bytes": 14858
+    },
+    {
+      "id": "easel_fy27_budget",
+      "role": "benchmark",
+      "source": "reused",
+      "ok": true,
+      "expected": "750d9f4a63e8ce86e4b4a317abb2463f91ee3a5c651a2df11e01793f442fbece",
+      "actual": "750d9f4a63e8ce86e4b4a317abb2463f91ee3a5c651a2df11e01793f442fbece",
+      "bytes": 2673
+    },
+    {
+      "id": "closedxml_formulas_eval",
+      "role": "audited-substitute",
+      "source": "reused",
+      "ok": true,
+      "expected": "31fb8a5f509298604fe3549b98e1ed6d75a57d5e867b752e3e61ff57a7baef88",
+      "actual": "31fb8a5f509298604fe3549b98e1ed6d75a57d5e867b752e3e61ff57a7baef88",
+      "bytes": 7318
+    },
+    {
+      "id": "ironcalc_gantt_project_tracker",
+      "role": "benchmark",
+      "source": "reused",
+      "ok": true,
+      "expected": "7ef5929fe212ed4ce2140422703462626d3a2f709cad6ba399d7997ef877e1ab",
+      "actual": "7ef5929fe212ed4ce2140422703462626d3a2f709cad6ba399d7997ef877e1ab",
+      "bytes": 36655
+    },
+    {
+      "id": "apache_poi_multisheet_refs",
+      "role": "audited-substitute",
+      "source": "reused",
+      "ok": true,
+      "expected": "7a5cb4687ad8835a83fee98bf451b400b8ec7c2ae7fa88793930cab648c6e362",
+      "actual": "7a5cb4687ad8835a83fee98bf451b400b8ec7c2ae7fa88793930cab648c6e362",
+      "bytes": 9507
+    },
+    {
+      "id": "closedxml_using_tables",
+      "role": "benchmark",
+      "source": "reused",
+      "ok": true,
+      "expected": "adcf40d7ea5b7fafd4917855805883c2a32d8db1636be074582b5cf21ea51574",
+      "actual": "adcf40d7ea5b7fafd4917855805883c2a32d8db1636be074582b5cf21ea51574",
+      "bytes": 8882
+    }
+  ]
+}

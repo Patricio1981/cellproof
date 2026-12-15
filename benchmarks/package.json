@@ -1,0 +1,38 @@
+{
+  "name": "benchmark-workbooks",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CellProof benchmark: ~10 open-license .xlsx workbooks measured honestly with paired single-shot vs speculative-tournament metrics.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "prebench": "pnpm --filter @cellproof/contracts build",
+    "bench": "tsx run-benchmark.ts",
+    "prebench:markdown": "pnpm --filter @cellproof/contracts build",
+    "bench:markdown": "tsx run-benchmark.ts --from-results",
+    "bench:run-and-markdown": "tsx run-benchmark.ts --markdown",
+    "bench:typecheck": "tsc --noEmit",
+    "workbooks:fetch": "node scripts/fetch-external-workbooks.mjs",
+    "workbooks:author": "node scripts/author-clean-room-workbooks.mjs",
+    "pretest": "pnpm --filter @cellproof/contracts build",
+    "test": "vitest run",
+    "pretypecheck": "pnpm --filter @cellproof/contracts build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cellproof/contracts": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "exceljs": "^4.4.0",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}
