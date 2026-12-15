@@ -1,5 +1,405 @@
 {
-  "generatedAt": "2026-12-15T03:27:48.000Z",
+  "generatedAt": "2026-12-15T16:01:36.300Z",
   "nexusEndpoint": "https://api.fireworks.ai/inference/v1/chat/completions",
-  "results": []
+  "results": [
+    {
+      "workbookId": "ironcalc_invoice",
+      "filename": "ironcalc_invoice.xlsx",
+      "domain": "B2B invoicing and accounts receivable",
+      "license": "Apache-2.0 OR MIT",
+      "origin": "external_third_party",
+      "casesExecuted": 80,
+      "formulaCoverage": {
+        "whitelistedCount": 6,
+        "bestEffortCount": 2,
+        "volatileCount": 2
+      },
+      "singleShot": {
+        "verified": false,
+        "passedCases": 78,
+        "residualDivergences": 2,
+        "timeToFinishMs": 33545,
+        "totalTokens": 17194,
+        "turns": 1,
+        "servedModelsHistogram": {
+          "deepseek-v4p1-flash-1017-ultrafast": 1
+        }
+      },
+      "tournament": {
+        "verified": true,
+        "passedCases": 80,
+        "residualDivergences": 0,
+        "timeToVerifiedMs": 116866,
+        "oracleLatencyMs": 10627.333,
+        "nexusLatencyMs": 183066.41023300003,
+        "totalTokens": 109055,
+        "turns": 11,
+        "candidatesSpawned": 10,
+        "candidatesRepaired": 4,
+        "servedModelsHistogram": {
+          "deepseek-v4p1-flash-1017-ultrafast": 5,
+          "glm-5p3": 6
+        }
+      },
+      "failureNotes": "synthesized input spec for Invoice!F16 (not suggested by /inspect) | synthesized input spec for Invoice!G16 (not suggested by /inspect) | synthesized input spec for Invoice!F17 (not suggested by /inspect) | synthesized input spec for Invoice!G17 (not suggested by /inspect) | /inspect also suggested 8 input(s) and 20 output(s) not pinned by the manifest; they were not used"
+    },
+    {
+      "workbookId": "ironcalc_travel_expenses",
+      "filename": "ironcalc_travel_expenses.xlsx",
+      "domain": "Travel and expense tracking",
+      "license": "Apache-2.0 OR MIT",
+      "origin": "external_third_party",
+      "casesExecuted": 80,
+      "formulaCoverage": {
+        "whitelistedCount": 5,
+        "bestEffortCount": 3,
+        "volatileCount": 0
+      },
+      "singleShot": {
+        "verified": false,
+        "passedCases": 72,
+        "residualDivergences": 8,
+        "timeToFinishMs": 89185,
+        "totalTokens": 9081,
+        "turns": 1,
+        "servedModelsHistogram": {
+          "glm-5p3": 1
+        }
+      },
+      "tournament": {
+        "verified": true,
+        "passedCases": 80,
+        "residualDivergences": 0,
+        "timeToVerifiedMs": 51418,
+        "oracleLatencyMs": 16448.053,
+        "nexusLatencyMs": 77222.81260100001,
+        "totalTokens": 91517,
+        "turns": 6,
+        "candidatesSpawned": 6,
+        "candidatesRepaired": 0,
+        "servedModelsHistogram": {
+          "deepseek-v4p1-flash-1017-ultrafast": 5,
+          "glm-5p3": 1
+        }
+      },
+      "failureNotes": "synthesized input spec for 'Expenses log'!F2 (not suggested by /inspect) | synthesized input spec for 'Expenses log'!F3 (not suggested by /inspect) | synthesized input spec for 'Expenses log'!F4 (not suggested by /inspect) | synthesized input spec for 'Expenses log'!F5 (not suggested by /inspect) | synthesized input spec for 'Expenses log'!F6 (not suggested by /inspect) | synthesized input spec for 'Expenses log'!F7 (not suggested by /inspect) | synthesized input spec for 'Expenses log'!F8 (not suggested by /inspect) | synthesized input spec for 'Expenses log'!F9 (not suggested by /inspect) | synthesized input spec for 'Expenses log'!F10 (not suggested by /inspect) | synthesized input spec for 'Expenses log'!D2 (not suggested by /inspect) | synthesized input spec for 'Expenses log'!D3 (not suggested by /inspect) | synthesized input spec for 'Expenses log'!D4 (not suggested by /inspect) | synthesized input spec for 'Expenses log'!D5 (not suggested by /inspect) | /inspect also suggested 6 input(s) and 28 output(s) not pinned by the manifest; they were not used"
+    },
+    {
+      "workbookId": "ironcalc_weekly_timesheet",
+      "filename": "ironcalc_weekly_timesheet.xlsx",
+      "domain": "Weekly timesheet and month overview",
+      "license": "Apache-2.0 OR MIT",
+      "origin": "external_third_party",
+      "casesExecuted": 108,
+      "formulaCoverage": {
+        "whitelistedCount": 5,
+        "bestEffortCount": 10,
+        "volatileCount": 2
+      },
+      "singleShot": {
+        "verified": false,
+        "passedCases": 0,
+        "residualDivergences": 0,
+        "timeToFinishMs": 0,
+        "totalTokens": null,
+        "turns": 0,
+        "servedModelsHistogram": {}
+      },
+      "tournament": {
+        "verified": false,
+        "passedCases": 0,
+        "residualDivergences": 0,
+        "timeToVerifiedMs": 0,
+        "oracleLatencyMs": 18087.833,
+        "nexusLatencyMs": 23328.208662999998,
+        "totalTokens": 5713,
+        "turns": 1,
+        "candidatesSpawned": 6,
+        "candidatesRepaired": 0,
+        "servedModelsHistogram": {
+          "glm-5p3": 1
+        }
+      },
+      "failureNotes": "input ref Timesheet!C3 is not present in the workbook; using an empty number input | input ref Timesheet!C4 is not present in the workbook; using an empty number input | input ref Timesheet!C5 is not present in the workbook; using an empty number input | input ref Timesheet!C6 is not present in the workbook; using an empty number input | input ref Timesheet!E3 is not present in the workbook; using an empty number input | input ref Timesheet!E4 is not present in the workbook; using an empty number input | input ref Timesheet!E5 is not present in the workbook; using an empty number input | input ref Timesheet!E6 is not present in the workbook; using an empty number input | input ref Timesheet!E7 is not present in the workbook; using an empty number input | input ref Timesheet!E8 is not present in the workbook; using an empty number input | input ref Timesheet!E9 is not present in the workbook; using an empty number input | input ref Timesheet!E10 is not present in the workbook; using an empty number input | input ref Timesheet!E11 is not present in the workbook; using an empty number input | input ref Timesheet!E12 is not present in the workbook; using an empty number input | synthesized output spec for Overview!B3 (not suggested by /inspect) | synthesized output spec for Overview!C3 (not suggested by /inspect) | synthesized output spec for Overview!D3 (not suggested by /inspect) | synthesized output spec for Overview!E3 (not suggested by /inspect) | synthesized output spec for Overview!F3 (not suggested by /inspect) | /inspect also suggested 0 input(s) and 34 output(s) not pinned by the manifest; they were not used | event stream error: TypeError: terminated | run_completed event is missing; the run did not finish and no verification is claimed"
+    },
+    {
+      "workbookId": "easel_fy27_budget",
+      "filename": "easel_fy27_budget.xlsx",
+      "domain": "Annual operating budget",
+      "license": "MIT",
+      "origin": "external_third_party",
+      "casesExecuted": 102,
+      "formulaCoverage": {
+        "whitelistedCount": 1,
+        "bestEffortCount": 0,
+        "volatileCount": 0
+      },
+      "singleShot": {
+        "verified": false,
+        "passedCases": 101,
+        "residualDivergences": 1,
+        "timeToFinishMs": 31651,
+        "totalTokens": 7483,
+        "turns": 1,
+        "servedModelsHistogram": {
+          "deepseek-v4p1-flash-1017-ultrafast": 1
+        }
+      },
+      "tournament": {
+        "verified": true,
+        "passedCases": 102,
+        "residualDivergences": 0,
+        "timeToVerifiedMs": 32073,
+        "oracleLatencyMs": 20213.404,
+        "nexusLatencyMs": 47373.730691000004,
+        "totalTokens": 45614,
+        "turns": 7,
+        "candidatesSpawned": 6,
+        "candidatesRepaired": 0,
+        "servedModelsHistogram": {
+          "deepseek-v4p1-flash-1017-ultrafast": 5,
+          "glm-5p3": 2
+        }
+      },
+      "failureNotes": "synthesized input spec for Budget!C4 (not suggested by /inspect) | synthesized input spec for Budget!D4 (not suggested by /inspect) | synthesized input spec for Budget!E4 (not suggested by /inspect) | synthesized input spec for Budget!F4 (not suggested by /inspect) | synthesized input spec for Budget!G4 (not suggested by /inspect) | synthesized input spec for Budget!H4 (not suggested by /inspect) | synthesized input spec for Budget!I4 (not suggested by /inspect) | synthesized input spec for Budget!J4 (not suggested by /inspect) | synthesized input spec for Budget!K4 (not suggested by /inspect) | synthesized input spec for Budget!L4 (not suggested by /inspect) | synthesized input spec for Budget!M4 (not suggested by /inspect) | synthesized input spec for Budget!N4 (not suggested by /inspect) | synthesized output spec for Budget!N5 (not suggested by /inspect)"
+    },
+    {
+      "workbookId": "ironcalc_gantt_project_tracker",
+      "filename": "ironcalc_gantt_project_tracker.xlsx",
+      "domain": "Project planning and Gantt tracking",
+      "license": "Apache-2.0 OR MIT",
+      "origin": "external_third_party",
+      "casesExecuted": 106,
+      "formulaCoverage": {
+        "whitelistedCount": 1,
+        "bestEffortCount": 2,
+        "volatileCount": 2
+      },
+      "singleShot": {
+        "verified": true,
+        "passedCases": 106,
+        "residualDivergences": 0,
+        "timeToFinishMs": 22588,
+        "totalTokens": 5202,
+        "turns": 1,
+        "servedModelsHistogram": {
+          "deepseek-v4p1-flash-1017-ultrafast": 1
+        }
+      },
+      "tournament": {
+        "verified": true,
+        "passedCases": 106,
+        "residualDivergences": 0,
+        "timeToVerifiedMs": 21404,
+        "oracleLatencyMs": 14079.073,
+        "nexusLatencyMs": 35904.37148000001,
+        "totalTokens": 39017,
+        "turns": 7,
+        "candidatesSpawned": 6,
+        "candidatesRepaired": 0,
+        "servedModelsHistogram": {
+          "deepseek-v4p1-flash-1017-ultrafast": 6,
+          "glm-5p3": 1
+        }
+      },
+      "failureNotes": "synthesized input spec for Tasks!F5 (not suggested by /inspect) | synthesized input spec for Tasks!F6 (not suggested by /inspect) | synthesized input spec for Tasks!F7 (not suggested by /inspect) | synthesized input spec for Tasks!F8 (not suggested by /inspect) | synthesized input spec for Tasks!H5 (not suggested by /inspect) | synthesized input spec for Tasks!H6 (not suggested by /inspect) | synthesized input spec for Tasks!H7 (not suggested by /inspect) | synthesized input spec for Tasks!H8 (not suggested by /inspect) | synthesized input spec for Settings!B5 (not suggested by /inspect) | synthesized output spec for Tasks!G4 (not suggested by /inspect) | synthesized output spec for Tasks!G5 (not suggested by /inspect) | synthesized output spec for Tasks!G6 (not suggested by /inspect) | synthesized output spec for Tasks!G7 (not suggested by /inspect) | synthesized output spec for Tasks!G8 (not suggested by /inspect) | /inspect also suggested 62 input(s) and 282 output(s) not pinned by the manifest; they were not used"
+    },
+    {
+      "workbookId": "closedxml_using_tables",
+      "filename": "closedxml_using_tables.xlsx",
+      "domain": "Contacts table with computed age and subtotals",
+      "license": "MIT",
+      "origin": "external_third_party",
+      "casesExecuted": 106,
+      "formulaCoverage": {
+        "whitelistedCount": 2,
+        "bestEffortCount": 2,
+        "volatileCount": 0
+      },
+      "singleShot": {
+        "verified": false,
+        "passedCases": 0,
+        "residualDivergences": 106,
+        "timeToFinishMs": 35229,
+        "totalTokens": 2580,
+        "turns": 1,
+        "servedModelsHistogram": {
+          "glm-5p3": 1
+        }
+      },
+      "tournament": {
+        "verified": false,
+        "passedCases": 0,
+        "residualDivergences": 106,
+        "timeToVerifiedMs": 38730,
+        "oracleLatencyMs": 15558.453,
+        "nexusLatencyMs": 68339.885115,
+        "totalTokens": 67044,
+        "turns": 11,
+        "candidatesSpawned": 10,
+        "candidatesRepaired": 4,
+        "servedModelsHistogram": {
+          "deepseek-v4p1-flash-1017-ultrafast": 8,
+          "glm-5p3": 3
+        }
+      },
+      "failureNotes": "synthesized input spec for 'Contacts Table'!B3 (not suggested by /inspect) | synthesized input spec for 'Contacts Table'!C3 (not suggested by /inspect) | synthesized input spec for 'Contacts Table'!D3 (not suggested by /inspect) | synthesized input spec for 'Contacts Table'!F3 (not suggested by /inspect) | synthesized input spec for 'Contacts Table'!B4 (not suggested by /inspect) | synthesized input spec for 'Contacts Table'!C4 (not suggested by /inspect) | synthesized input spec for 'Contacts Table'!D4 (not suggested by /inspect) | synthesized input spec for 'Contacts Table'!E4 (not suggested by /inspect) | synthesized input spec for 'Contacts Table'!F4 (not suggested by /inspect) | synthesized input spec for 'Contacts Table'!B5 (not suggested by /inspect) | synthesized input spec for 'Contacts Table'!C5 (not suggested by /inspect) | synthesized input spec for 'Contacts Table'!D5 (not suggested by /inspect) | synthesized input spec for 'Contacts Table'!E5 (not suggested by /inspect) | synthesized input spec for 'Contacts Table'!F5 (not suggested by /inspect) | /inspect also suggested 0 input(s) and 1 output(s) not pinned by the manifest; they were not used | baseline #NAME? guard: 2 intermediate cell(s) returned #NAME? at baseline; verified is recorded as false (a #NAME? baseline never counts as a match)"
+    },
+    {
+      "workbookId": "b2b-print-quote-hero",
+      "filename": "b2b-print-quote-hero.xlsx",
+      "domain": "B2B print quoting",
+      "license": "MIT",
+      "origin": "authored_in_buildathon",
+      "casesExecuted": 104,
+      "formulaCoverage": {
+        "whitelistedCount": 9,
+        "bestEffortCount": 0,
+        "volatileCount": 0
+      },
+      "singleShot": {
+        "verified": false,
+        "passedCases": 92,
+        "residualDivergences": 12,
+        "timeToFinishMs": 44224,
+        "totalTokens": 4994,
+        "turns": 1,
+        "servedModelsHistogram": {
+          "glm-5p3": 1
+        }
+      },
+      "tournament": {
+        "verified": true,
+        "passedCases": 104,
+        "residualDivergences": 0,
+        "timeToVerifiedMs": 32857,
+        "oracleLatencyMs": 17093.614,
+        "nexusLatencyMs": 96007.14888800003,
+        "totalTokens": 103850,
+        "turns": 7,
+        "candidatesSpawned": 6,
+        "candidatesRepaired": 0,
+        "servedModelsHistogram": {
+          "deepseek-v4p1-flash-1017-ultrafast": 6,
+          "glm-5p3": 1
+        }
+      },
+      "failureNotes": "/inspect also suggested 1 input(s) and 23 output(s) not pinned by the manifest; they were not used"
+    },
+    {
+      "workbookId": "tiered-sales-commission",
+      "filename": "tiered-sales-commission.xlsx",
+      "domain": "Tiered sales commission",
+      "license": "MIT",
+      "origin": "authored_in_buildathon",
+      "casesExecuted": 100,
+      "formulaCoverage": {
+        "whitelistedCount": 12,
+        "bestEffortCount": 0,
+        "volatileCount": 0
+      },
+      "singleShot": {
+        "verified": false,
+        "passedCases": 85,
+        "residualDivergences": 15,
+        "timeToFinishMs": 47551,
+        "totalTokens": 4561,
+        "turns": 1,
+        "servedModelsHistogram": {
+          "glm-5p3": 1
+        }
+      },
+      "tournament": {
+        "verified": true,
+        "passedCases": 100,
+        "residualDivergences": 0,
+        "timeToVerifiedMs": 103628,
+        "oracleLatencyMs": 13934.026,
+        "nexusLatencyMs": 152164.998059,
+        "totalTokens": 140765,
+        "turns": 9,
+        "candidatesSpawned": 8,
+        "candidatesRepaired": 2,
+        "servedModelsHistogram": {
+          "deepseek-v4p1-flash-1017-ultrafast": 7,
+          "glm-5p3": 2
+        }
+      },
+      "failureNotes": "synthesized input spec for Commission!B7 (not suggested by /inspect) | synthesized output spec for Commission!B16 (not suggested by /inspect) | /inspect also suggested 4 input(s) and 0 output(s) not pinned by the manifest; they were not used"
+    },
+    {
+      "workbookId": "freight-zone-weight-tariff",
+      "filename": "freight-zone-weight-tariff.xlsx",
+      "domain": "Freight zone and weight tariff",
+      "license": "MIT",
+      "origin": "authored_in_buildathon",
+      "casesExecuted": 0,
+      "formulaCoverage": {
+        "whitelistedCount": 10,
+        "bestEffortCount": 2,
+        "volatileCount": 0
+      },
+      "singleShot": {
+        "verified": false,
+        "passedCases": 0,
+        "residualDivergences": 0,
+        "timeToFinishMs": 0,
+        "totalTokens": null,
+        "turns": 0,
+        "servedModelsHistogram": {}
+      },
+      "tournament": {
+        "verified": false,
+        "passedCases": 0,
+        "residualDivergences": 0,
+        "timeToVerifiedMs": 0,
+        "oracleLatencyMs": 0,
+        "nexusLatencyMs": 0,
+        "totalTokens": null,
+        "turns": 0,
+        "candidatesSpawned": 0,
+        "candidatesRepaired": 0,
+        "servedModelsHistogram": {}
+      },
+      "failureNotes": "synthesized input spec for Shipment!B11 (not suggested by /inspect) | synthesized output spec for Shipment!B14 (not suggested by /inspect) | synthesized output spec for Shipment!B15 (not suggested by /inspect) | synthesized output spec for Shipment!B16 (not suggested by /inspect) | synthesized output spec for Shipment!B17 (not suggested by /inspect) | event stream error: Error: POST /api/runs failed (400): {\"error\":\"Input and output ids must be unique\"} | oracle_cases_generated event is missing; oracle case counts and latency are unavailable | run_completed event is missing; the run did not finish and no verification is claimed | no tournament Nexus telemetry calls were recorded; Nexus latency/tokens are zero, not measured | no oracle cases were executed"
+    },
+    {
+      "workbookId": "loan-amortization-schedule",
+      "filename": "loan-amortization-schedule.xlsx",
+      "domain": "Loan amortization",
+      "license": "MIT",
+      "origin": "authored_in_buildathon",
+      "casesExecuted": 0,
+      "formulaCoverage": {
+        "whitelistedCount": 5,
+        "bestEffortCount": 1,
+        "volatileCount": 0
+      },
+      "singleShot": {
+        "verified": false,
+        "passedCases": 0,
+        "residualDivergences": 0,
+        "timeToFinishMs": 0,
+        "totalTokens": null,
+        "turns": 0,
+        "servedModelsHistogram": {}
+      },
+      "tournament": {
+        "verified": false,
+        "passedCases": 0,
+        "residualDivergences": 0,
+        "timeToVerifiedMs": 0,
+        "oracleLatencyMs": 0,
+        "nexusLatencyMs": 9485.981563999958,
+        "totalTokens": 18003,
+        "turns": 1,
+        "candidatesSpawned": 0,
+        "candidatesRepaired": 0,
+        "servedModelsHistogram": {
+          "deepseek-v4p1-flash-1017-ultrafast": 1
+        }
+      },
+      "failureNotes": "synthesized output spec for Loan!B11 (not suggested by /inspect) | /inspect also suggested 1 input(s) and 59 output(s) not pinned by the manifest; they were not used | event stream error: TypeError: terminated | oracle_cases_generated event is missing; oracle case counts and latency are unavailable | run_completed event is missing; the run did not finish and no verification is claimed | no oracle cases were executed"
+    }
+  ]
 }
