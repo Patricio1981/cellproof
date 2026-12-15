@@ -1,0 +1,112 @@
+{
+  "demoWorkbookId": "b2b-print-quote-hero",
+  "workbookFilename": "b2b-print-quote-hero.xlsx",
+  "source": "placeholder_fixture",
+  "recordedAt": "2026-12-15T00:00:00.000Z",
+  "note": "Placeholder replay fixture: contains NO recorded Nexus calls and NO LibreOffice results. Replace with a real live capture (RECORD_REPLAYS_DIR) before judging.",
+  "inputs": [
+    {
+      "id": "quantity",
+      "cellRef": "Quote!B4",
+      "label": "Quantity",
+      "valueType": "number",
+      "defaultValue": {
+        "kind": "number",
+        "value": 500
+      },
+      "min": 0,
+      "max": 100000,
+      "allowEmpty": false,
+      "allowInvalid": true
+    },
+    {
+      "id": "urgency",
+      "cellRef": "Quote!B5",
+      "label": "Urgency",
+      "valueType": "enum",
+      "defaultValue": {
+        "kind": "string",
+        "value": "Standard"
+      },
+      "enumOptions": [
+        "Standard",
+        "Rush",
+        "Express"
+      ],
+      "allowEmpty": false,
+      "allowInvalid": true
+    },
+    {
+      "id": "setupFee",
+      "cellRef": "Quote!B6",
+      "label": "Optional setup fee",
+      "valueType": "number",
+      "defaultValue": {
+        "kind": "empty"
+      },
+      "min": 0,
+      "max": 10000,
+      "allowEmpty": true,
+      "allowInvalid": false
+    },
+    {
+      "id": "discountPct",
+      "cellRef": "Quote!B7",
+      "label": "Discount %",
+      "valueType": "number",
+      "defaultValue": {
+        "kind": "number",
+        "value": 0.05
+      },
+      "min": 0,
+      "max": 0.5,
+      "allowEmpty": false,
+      "allowInvalid": false
+    }
+  ],
+  "outputs": [
+    {
+      "id": "unitPrice",
+      "cellRef": "Quote!B12",
+      "label": "Unit price",
+      "valueType": "mixed",
+      "numberFormat": "$#,##0.00",
+      "dependencyRefs": [
+        "Quote!B4"
+      ]
+    },
+    {
+      "id": "total",
+      "cellRef": "Quote!B18",
+      "label": "Total",
+      "valueType": "mixed",
+      "numberFormat": "$#,##0.00",
+      "dependencyRefs": [
+        "Quote!B12",
+        "Quote!B5",
+        "Quote!B6",
+        "Quote!B7"
+      ]
+    },
+    {
+      "id": "unitMargin",
+      "cellRef": "Quote!B20",
+      "label": "Unit margin",
+      "valueType": "mixed",
+      "numberFormat": "$#,##0.00",
+      "dependencyRefs": [
+        "Quote!B18",
+        "Quote!B4"
+      ]
+    }
+  ],
+  "tolerance": {
+    "mode": "finance",
+    "absTol": 0.000001,
+    "relTol": 0.000001
+  },
+  "seed": 20261214,
+  "inspect": null,
+  "suite": [],
+  "intermediateRefs": []
+}
