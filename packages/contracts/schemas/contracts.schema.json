@@ -1,0 +1,2079 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cellproof.dev/schemas/contracts.schema.json",
+  "title": "CellProof frozen contracts",
+  "description": "Generated from @cellproof/contracts Zod schemas (specs/02_CONTRACTS.md). Do not edit by hand; run `pnpm contracts:schema`.",
+  "$defs": {
+    "CellRef": {
+      "type": "string",
+      "pattern": "^[\\s\\S]{1,}![\\s\\S]{1,}$",
+      "description": "Sheet-qualified cell reference, e.g. \"Quote!B18\" or \"'Price List'!C4\"."
+    },
+    "ExcelErrorCode": {
+      "type": "string",
+      "enum": [
+        "#DIV/0!",
+        "#N/A",
+        "#VALUE!",
+        "#REF!",
+        "#NAME?",
+        "#NUM!",
+        "#NULL!"
+      ]
+    },
+    "CellValue": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "number"
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "boolean"
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "empty"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "error"
+            },
+            "code": {
+              "$ref": "#/$defs/ExcelErrorCode"
+            }
+          },
+          "required": [
+            "kind",
+            "code"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "FormulaSupportTier": {
+      "type": "string",
+      "enum": [
+        "whitelisted",
+        "best_effort",
+        "volatile",
+        "blocked"
+      ]
+    },
+    "FormulaAudit": {
+      "type": "object",
+      "properties": {
+        "whitelistedFunctions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "bestEffortFunctions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "volatileFunctions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "blockedFunctions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hasMacros": {
+          "type": "boolean"
+        },
+        "hasExternalLinks": {
+          "type": "boolean"
+        },
+        "blockingReasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "whitelistedFunctions",
+        "bestEffortFunctions",
+        "volatileFunctions",
+        "blockedFunctions",
+        "hasMacros",
+        "hasExternalLinks",
+        "blockingReasons",
+        "warnings"
+      ],
+      "additionalProperties": false
+    },
+    "InputValueType": {
+      "type": "string",
+      "enum": [
+        "number",
+        "string",
+        "boolean",
+        "enum"
+      ]
+    },
+    "InputFieldSpec": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cellRef": {
+          "$ref": "#/$defs/CellRef"
+        },
+        "label": {
+          "type": "string"
+        },
+        "valueType": {
+          "$ref": "#/$defs/InputValueType"
+        },
+        "defaultValue": {
+          "$ref": "#/$defs/CellValue"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "enumOptions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "allowEmpty": {
+          "type": "boolean"
+        },
+        "allowInvalid": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "cellRef",
+        "label",
+        "valueType",
+        "defaultValue",
+        "allowEmpty",
+        "allowInvalid"
+      ],
+      "additionalProperties": false
+    },
+    "OutputFieldSpec": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cellRef": {
+          "$ref": "#/$defs/CellRef"
+        },
+        "label": {
+          "type": "string"
+        },
+        "valueType": {
+          "type": "string",
+          "enum": [
+            "number",
+            "string",
+            "boolean",
+            "mixed"
+          ]
+        },
+        "numberFormat": {
+          "type": "string"
+        },
+        "formula": {
+          "type": "string"
+        },
+        "dependencyRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CellRef"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "cellRef",
+        "label",
+        "valueType",
+        "dependencyRefs"
+      ],
+      "additionalProperties": false
+    },
+    "ToleranceConfig": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "finance"
+          ]
+        },
+        "absTol": {
+          "type": "number",
+          "minimum": 0
+        },
+        "relTol": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "mode",
+        "absTol",
+        "relTol"
+      ],
+      "additionalProperties": false
+    },
+    "WorkbookHash": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{64}$"
+    },
+    "OracleEngine": {
+      "type": "string",
+      "enum": [
+        "pyuno",
+        "soffice"
+      ]
+    },
+    "DependencyGraph": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/CellRef"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/CellRef"
+        }
+      }
+    },
+    "CellValueMap": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/CellRef"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/CellValue"
+      }
+    },
+    "OracleHealthResponse": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        },
+        "libreofficeVersion": {
+          "type": "string"
+        },
+        "pyunoReady": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ok",
+        "libreofficeVersion",
+        "pyunoReady"
+      ],
+      "additionalProperties": false
+    },
+    "OracleInspectJsonRequest": {
+      "type": "object",
+      "properties": {
+        "filename": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workbookBase64": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "filename",
+        "workbookBase64"
+      ],
+      "additionalProperties": false
+    },
+    "SheetCellPreview": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "$ref": "#/$defs/CellRef"
+        },
+        "row": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "col": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "rawFormula": {
+          "type": "string"
+        },
+        "cachedValue": {
+          "$ref": "#/$defs/CellValue"
+        },
+        "formattedValue": {
+          "type": "string"
+        },
+        "numberFormat": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "row",
+        "col",
+        "cachedValue",
+        "formattedValue"
+      ],
+      "additionalProperties": false
+    },
+    "SheetPreview": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "maxRow": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "maxCol": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "cells": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SheetCellPreview"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "maxRow",
+        "maxCol",
+        "cells"
+      ],
+      "additionalProperties": false
+    },
+    "InspectResponse": {
+      "type": "object",
+      "properties": {
+        "workbookHash": {
+          "$ref": "#/$defs/WorkbookHash"
+        },
+        "filename": {
+          "type": "string"
+        },
+        "sheets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SheetPreview"
+          }
+        },
+        "dependencyGraph": {
+          "$ref": "#/$defs/DependencyGraph"
+        },
+        "formulaAudit": {
+          "$ref": "#/$defs/FormulaAudit"
+        },
+        "suggestedInputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InputFieldSpec"
+          }
+        },
+        "suggestedOutputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OutputFieldSpec"
+          }
+        },
+        "inspectLatencyMs": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "workbookHash",
+        "filename",
+        "sheets",
+        "dependencyGraph",
+        "formulaAudit",
+        "suggestedInputs",
+        "suggestedOutputs",
+        "inspectLatencyMs"
+      ],
+      "additionalProperties": false
+    },
+    "TestCaseCategory": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "boundary",
+        "fuzz",
+        "invalid"
+      ]
+    },
+    "CasesByCategory": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/TestCaseCategory"
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      "required": [
+        "normal",
+        "boundary",
+        "fuzz",
+        "invalid"
+      ]
+    },
+    "OracleTestCase": {
+      "type": "object",
+      "properties": {
+        "caseId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "category": {
+          "$ref": "#/$defs/TestCaseCategory"
+        },
+        "inputs": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/CellValue"
+          }
+        }
+      },
+      "required": [
+        "caseId",
+        "category",
+        "inputs"
+      ],
+      "additionalProperties": false
+    },
+    "EvaluateBatchRequest": {
+      "type": "object",
+      "properties": {
+        "workbookHash": {
+          "$ref": "#/$defs/WorkbookHash"
+        },
+        "workbookBase64": {
+          "type": "string"
+        },
+        "inputMapping": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/CellRef"
+          }
+        },
+        "outputRefs": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/CellRef"
+          }
+        },
+        "intermediateRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CellRef"
+          }
+        },
+        "captureIntermediatesForCaseIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OracleTestCase"
+          }
+        },
+        "enginePreference": {
+          "$ref": "#/$defs/OracleEngine"
+        }
+      },
+      "required": [
+        "workbookHash",
+        "inputMapping",
+        "outputRefs",
+        "cases"
+      ],
+      "additionalProperties": false
+    },
+    "EvaluateBatchResultItem": {
+      "type": "object",
+      "properties": {
+        "caseId": {
+          "type": "string"
+        },
+        "outputs": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/CellValue"
+          }
+        },
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "caseId",
+        "outputs"
+      ],
+      "additionalProperties": false
+    },
+    "EvaluateBatchResponse": {
+      "type": "object",
+      "properties": {
+        "engineUsed": {
+          "$ref": "#/$defs/OracleEngine"
+        },
+        "libreofficeVersion": {
+          "type": "string"
+        },
+        "fallbackReason": {
+          "type": "string"
+        },
+        "cacheHit": {
+          "type": "boolean"
+        },
+        "totalLatencyMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "perCaseAvgMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EvaluateBatchResultItem"
+          }
+        },
+        "intermediatesByCaseId": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/CellValueMap"
+          }
+        }
+      },
+      "required": [
+        "engineUsed",
+        "libreofficeVersion",
+        "cacheHit",
+        "totalLatencyMs",
+        "perCaseAvgMs",
+        "results"
+      ],
+      "additionalProperties": false
+    },
+    "TraceNode": {
+      "type": "object",
+      "properties": {
+        "cellRef": {
+          "$ref": "#/$defs/CellRef"
+        },
+        "label": {
+          "type": "string"
+        },
+        "formula": {
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/CellValue"
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CellRef"
+          }
+        }
+      },
+      "required": [
+        "cellRef",
+        "label",
+        "value",
+        "dependsOn"
+      ],
+      "additionalProperties": false
+    },
+    "TraceMap": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/TraceNode"
+        }
+      }
+    },
+    "CalculateResult": {
+      "type": "object",
+      "properties": {
+        "outputs": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/CellValue"
+          }
+        },
+        "trace": {
+          "$ref": "#/$defs/TraceMap"
+        }
+      },
+      "required": [
+        "outputs",
+        "trace"
+      ],
+      "additionalProperties": false
+    },
+    "CandidateStrategy": {
+      "type": "string",
+      "enum": [
+        "cell_faithful",
+        "semantic_clean",
+        "excel_defensive"
+      ]
+    },
+    "GeneratedUiConfig": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "inputGroups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "groupName": {
+                "type": "string"
+              },
+              "fieldIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "groupName",
+              "fieldIds"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "outputCards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "outputId": {
+                "type": "string"
+              },
+              "cellRef": {
+                "$ref": "#/$defs/CellRef"
+              },
+              "label": {
+                "type": "string"
+              },
+              "highlightPrimary": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "outputId",
+              "cellRef",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "formatting": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "displayStyle": {
+                "type": "string",
+                "enum": [
+                  "currency",
+                  "percent",
+                  "integer",
+                  "decimal",
+                  "text",
+                  "boolean"
+                ]
+              },
+              "currencySymbol": {
+                "type": "string"
+              },
+              "decimals": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "displayStyle"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "inputGroups",
+        "outputCards",
+        "formatting"
+      ],
+      "additionalProperties": false
+    },
+    "CandidateArtifact": {
+      "type": "object",
+      "properties": {
+        "codeTs": {
+          "type": "string"
+        },
+        "uiConfig": {
+          "$ref": "#/$defs/GeneratedUiConfig"
+        },
+        "strategy": {
+          "$ref": "#/$defs/CandidateStrategy"
+        }
+      },
+      "required": [
+        "codeTs",
+        "uiConfig",
+        "strategy"
+      ],
+      "additionalProperties": false
+    },
+    "VerificationStatus": {
+      "type": "string",
+      "enum": [
+        "verified",
+        "unverified"
+      ]
+    },
+    "VerificationCertificate": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/VerificationStatus"
+        },
+        "workbookHash": {
+          "$ref": "#/$defs/WorkbookHash"
+        },
+        "oracleVersion": {
+          "type": "string"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "casesExecuted": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "trainCases": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "heldOutCases": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "casesByCategory": {
+          "$ref": "#/$defs/CasesByCategory"
+        },
+        "divergencesCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "trainDivergences": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "heldOutDivergences": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "tolerance": {
+          "$ref": "#/$defs/ToleranceConfig"
+        },
+        "testedDomainSummary": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "inputId": {
+                "type": "string"
+              },
+              "cellRef": {
+                "$ref": "#/$defs/CellRef"
+              },
+              "valueType": {
+                "$ref": "#/$defs/InputValueType"
+              },
+              "testedRangeOrValues": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "inputId",
+              "cellRef",
+              "valueType",
+              "testedRangeOrValues"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "outOfScopeWarnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "generatedAt": {
+          "type": "string",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d))|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$"
+        },
+        "honestStatement": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "workbookHash",
+        "oracleVersion",
+        "seed",
+        "casesExecuted",
+        "trainCases",
+        "heldOutCases",
+        "casesByCategory",
+        "divergencesCount",
+        "trainDivergences",
+        "heldOutDivergences",
+        "tolerance",
+        "testedDomainSummary",
+        "outOfScopeWarnings",
+        "generatedAt",
+        "honestStatement"
+      ],
+      "additionalProperties": false
+    },
+    "NexusCallRole": {
+      "type": "string",
+      "enum": [
+        "semantic_naming",
+        "candidate_gen",
+        "fuzz_gen",
+        "repair",
+        "single_shot"
+      ]
+    },
+    "NexusCallTelemetry": {
+      "type": "object",
+      "properties": {
+        "callId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "$ref": "#/$defs/NexusCallRole"
+        },
+        "requestedModel": {
+          "type": "string",
+          "const": "auto"
+        },
+        "servedModel": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "promptTokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "completionTokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ttftMs": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "latencyMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "decodeTokPerSec": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "measuredTokPerSec": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "costUsd": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rawModelFieldPresent": {
+          "type": "boolean"
+        },
+        "streamUsed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "callId",
+        "role",
+        "requestedModel",
+        "servedModel",
+        "promptTokens",
+        "completionTokens",
+        "ttftMs",
+        "latencyMs",
+        "decodeTokPerSec",
+        "measuredTokPerSec",
+        "costUsd",
+        "rawModelFieldPresent",
+        "streamUsed"
+      ],
+      "additionalProperties": false
+    },
+    "RunTelemetrySummary": {
+      "type": "object",
+      "properties": {
+        "totalCalls": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "totalPromptTokens": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "totalCompletionTokens": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "totalNexusLatencyMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "totalOracleLatencyMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "servedModelsHistogram": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      },
+      "required": [
+        "totalCalls",
+        "totalPromptTokens",
+        "totalCompletionTokens",
+        "totalNexusLatencyMs",
+        "totalOracleLatencyMs",
+        "servedModelsHistogram"
+      ],
+      "additionalProperties": false
+    },
+    "RunTelemetryLog": {
+      "type": "object",
+      "properties": {
+        "runId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "calls": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NexusCallTelemetry"
+          }
+        },
+        "summary": {
+          "$ref": "#/$defs/RunTelemetrySummary"
+        }
+      },
+      "required": [
+        "runId",
+        "calls",
+        "summary"
+      ],
+      "additionalProperties": false
+    },
+    "BenchmarkWorkbookResult": {
+      "type": "object",
+      "properties": {
+        "workbookId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "filename": {
+          "type": "string"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "license": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "external_third_party",
+            "authored_in_buildathon"
+          ]
+        },
+        "casesExecuted": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "formulaCoverage": {
+          "type": "object",
+          "properties": {
+            "whitelistedCount": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "bestEffortCount": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "volatileCount": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "whitelistedCount",
+            "bestEffortCount",
+            "volatileCount"
+          ],
+          "additionalProperties": false
+        },
+        "singleShot": {
+          "type": "object",
+          "properties": {
+            "verified": {
+              "type": "boolean"
+            },
+            "passedCases": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "residualDivergences": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "timeToFinishMs": {
+              "type": "number",
+              "minimum": 0
+            },
+            "totalTokens": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "turns": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "servedModelsHistogram": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            }
+          },
+          "required": [
+            "verified",
+            "passedCases",
+            "residualDivergences",
+            "timeToFinishMs",
+            "totalTokens",
+            "turns",
+            "servedModelsHistogram"
+          ],
+          "additionalProperties": false
+        },
+        "tournament": {
+          "type": "object",
+          "properties": {
+            "verified": {
+              "type": "boolean"
+            },
+            "passedCases": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "residualDivergences": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "timeToVerifiedMs": {
+              "type": "number",
+              "minimum": 0
+            },
+            "oracleLatencyMs": {
+              "type": "number",
+              "minimum": 0
+            },
+            "nexusLatencyMs": {
+              "type": "number",
+              "minimum": 0
+            },
+            "totalTokens": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "turns": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "candidatesSpawned": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "candidatesRepaired": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "servedModelsHistogram": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            }
+          },
+          "required": [
+            "verified",
+            "passedCases",
+            "residualDivergences",
+            "timeToVerifiedMs",
+            "oracleLatencyMs",
+            "nexusLatencyMs",
+            "totalTokens",
+            "turns",
+            "candidatesSpawned",
+            "candidatesRepaired",
+            "servedModelsHistogram"
+          ],
+          "additionalProperties": false
+        },
+        "failureNotes": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "workbookId",
+        "filename",
+        "domain",
+        "license",
+        "origin",
+        "casesExecuted",
+        "formulaCoverage",
+        "singleShot",
+        "tournament"
+      ],
+      "additionalProperties": false
+    },
+    "BenchmarkReport": {
+      "type": "object",
+      "properties": {
+        "generatedAt": {
+          "type": "string",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d))|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$"
+        },
+        "nexusEndpoint": {
+          "type": "string"
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BenchmarkWorkbookResult"
+          }
+        }
+      },
+      "required": [
+        "generatedAt",
+        "nexusEndpoint",
+        "results"
+      ],
+      "additionalProperties": false
+    },
+    "InspectWorkbookRequest": {
+      "type": "object",
+      "properties": {
+        "demoWorkbookId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "demoWorkbookId"
+      ],
+      "additionalProperties": false
+    },
+    "StartRunRequest": {
+      "type": "object",
+      "properties": {
+        "workbookHash": {
+          "$ref": "#/$defs/WorkbookHash"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InputFieldSpec"
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OutputFieldSpec"
+          }
+        },
+        "tolerance": {
+          "$ref": "#/$defs/ToleranceConfig"
+        },
+        "raceVsSingleShot": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "workbookHash",
+        "inputs",
+        "outputs",
+        "tolerance",
+        "raceVsSingleShot"
+      ],
+      "additionalProperties": false
+    },
+    "StartRunResponse": {
+      "type": "object",
+      "properties": {
+        "runId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "streamUrl": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "runId",
+        "streamUrl"
+      ],
+      "additionalProperties": false
+    },
+    "VerifyLiveRequest": {
+      "type": "object",
+      "properties": {
+        "inputs": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/CellValue"
+          }
+        }
+      },
+      "required": [
+        "inputs"
+      ],
+      "additionalProperties": false
+    },
+    "OutputDiff": {
+      "type": "object",
+      "properties": {
+        "outputId": {
+          "type": "string"
+        },
+        "expected": {
+          "$ref": "#/$defs/CellValue"
+        },
+        "actual": {
+          "$ref": "#/$defs/CellValue"
+        }
+      },
+      "required": [
+        "outputId",
+        "expected",
+        "actual"
+      ],
+      "additionalProperties": false
+    },
+    "VerifyLiveResponse": {
+      "type": "object",
+      "properties": {
+        "candidateOutputs": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/CellValue"
+          }
+        },
+        "candidateTrace": {
+          "$ref": "#/$defs/TraceMap"
+        },
+        "oracleOutputs": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/CellValue"
+          }
+        },
+        "oracleIntermediates": {
+          "$ref": "#/$defs/CellValueMap"
+        },
+        "oracleVersion": {
+          "type": "string"
+        },
+        "oracleEngineUsed": {
+          "$ref": "#/$defs/OracleEngine"
+        },
+        "oracleLatencyMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "allMatch": {
+          "type": "boolean"
+        },
+        "diffs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OutputDiff"
+          }
+        }
+      },
+      "required": [
+        "candidateOutputs",
+        "candidateTrace",
+        "oracleOutputs",
+        "oracleIntermediates",
+        "oracleVersion",
+        "oracleEngineUsed",
+        "oracleLatencyMs",
+        "allMatch",
+        "diffs"
+      ],
+      "additionalProperties": false
+    },
+    "DivergenceExample": {
+      "type": "object",
+      "properties": {
+        "caseId": {
+          "type": "string"
+        },
+        "category": {
+          "$ref": "#/$defs/TestCaseCategory"
+        },
+        "inputs": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/CellValue"
+          }
+        },
+        "outputId": {
+          "type": "string"
+        },
+        "expectedExcel": {
+          "$ref": "#/$defs/CellValue"
+        },
+        "actualCandidate": {
+          "$ref": "#/$defs/CellValue"
+        },
+        "runtimeError": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "caseId",
+        "category",
+        "inputs",
+        "outputId",
+        "expectedExcel",
+        "actualCandidate"
+      ],
+      "additionalProperties": false
+    },
+    "NodeEvaluationStatus": {
+      "type": "string",
+      "enum": [
+        "verified",
+        "failed",
+        "overfit_held_out",
+        "sandbox_error"
+      ]
+    },
+    "SingleShotResult": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string"
+        },
+        "passedCases": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "totalCases": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "divergencesCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "latencyMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "servedModel": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "nodeId",
+        "passedCases",
+        "totalCases",
+        "divergencesCount",
+        "latencyMs",
+        "servedModel"
+      ],
+      "additionalProperties": false
+    },
+    "RunStartedEvent": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "run_started"
+        },
+        "runId": {
+          "type": "string"
+        },
+        "workbookHash": {
+          "$ref": "#/$defs/WorkbookHash"
+        },
+        "raceVsSingleShot": {
+          "type": "boolean"
+        },
+        "isRecordedReplay": {
+          "type": "boolean"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "startedAt": {
+          "type": "string",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d))|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$"
+        }
+      },
+      "required": [
+        "type",
+        "runId",
+        "workbookHash",
+        "raceVsSingleShot",
+        "isRecordedReplay",
+        "seed",
+        "startedAt"
+      ],
+      "additionalProperties": false
+    },
+    "OracleCasesGeneratedEvent": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "oracle_cases_generated"
+        },
+        "totalCases": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "trainCases": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "heldOutCases": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "casesByCategory": {
+          "$ref": "#/$defs/CasesByCategory"
+        },
+        "oracleVersion": {
+          "type": "string"
+        },
+        "oracleEngineUsed": {
+          "$ref": "#/$defs/OracleEngine"
+        },
+        "oracleLatencyMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "baselineIntermediates": {
+          "$ref": "#/$defs/CellValueMap"
+        }
+      },
+      "required": [
+        "type",
+        "totalCases",
+        "trainCases",
+        "heldOutCases",
+        "casesByCategory",
+        "oracleVersion",
+        "oracleEngineUsed",
+        "oracleLatencyMs",
+        "baselineIntermediates"
+      ],
+      "additionalProperties": false
+    },
+    "NexusTelemetryEvent": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "nexus_telemetry"
+        },
+        "call": {
+          "$ref": "#/$defs/NexusCallTelemetry"
+        },
+        "cumulative": {
+          "$ref": "#/$defs/RunTelemetrySummary"
+        }
+      },
+      "required": [
+        "type",
+        "call",
+        "cumulative"
+      ],
+      "additionalProperties": false
+    },
+    "NodeSpawnedEvent": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "node_spawned"
+        },
+        "nodeId": {
+          "type": "string"
+        },
+        "parentNodeId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "round": {
+          "anyOf": [
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            },
+            {
+              "type": "number",
+              "const": 2
+            }
+          ]
+        },
+        "track": {
+          "type": "string",
+          "enum": [
+            "tournament",
+            "single_shot"
+          ]
+        },
+        "strategy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CandidateStrategy"
+            },
+            {
+              "type": "string",
+              "const": "single_shot_baseline"
+            }
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "nodeId",
+        "parentNodeId",
+        "round",
+        "track",
+        "strategy"
+      ],
+      "additionalProperties": false
+    },
+    "NodeEvaluatedEvent": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "node_evaluated"
+        },
+        "nodeId": {
+          "type": "string"
+        },
+        "track": {
+          "type": "string",
+          "enum": [
+            "tournament",
+            "single_shot"
+          ]
+        },
+        "passedCases": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "totalCases": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "trainPassedCases": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "trainTotalCases": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "heldOutPassedCases": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "heldOutTotalCases": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "divergencesCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "runtimeErrorsCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "sandboxLatencyMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "headlineCounterexample": {
+          "type": "string"
+        },
+        "sampleDivergences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DivergenceExample"
+          }
+        },
+        "status": {
+          "$ref": "#/$defs/NodeEvaluationStatus"
+        }
+      },
+      "required": [
+        "type",
+        "nodeId",
+        "track",
+        "passedCases",
+        "totalCases",
+        "trainPassedCases",
+        "trainTotalCases",
+        "heldOutPassedCases",
+        "heldOutTotalCases",
+        "divergencesCount",
+        "runtimeErrorsCount",
+        "sandboxLatencyMs",
+        "sampleDivergences",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "NodePrunedEvent": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "node_pruned"
+        },
+        "nodeId": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "nodeId",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "RunCompletedEvent": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "run_completed"
+        },
+        "runId": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/VerificationStatus"
+        },
+        "winningNodeId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bestCandidateNodeId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "artifact": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CandidateArtifact"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "certificate": {
+          "$ref": "#/$defs/VerificationCertificate"
+        },
+        "singleShotResult": {
+          "$ref": "#/$defs/SingleShotResult"
+        },
+        "telemetry": {
+          "$ref": "#/$defs/RunTelemetryLog"
+        }
+      },
+      "required": [
+        "type",
+        "runId",
+        "status",
+        "winningNodeId",
+        "bestCandidateNodeId",
+        "artifact",
+        "certificate",
+        "telemetry"
+      ],
+      "additionalProperties": false
+    },
+    "RunErrorEvent": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "run_error"
+        },
+        "runId": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "recoverable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "runId",
+        "message",
+        "recoverable"
+      ],
+      "additionalProperties": false
+    },
+    "RunSseEvent": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/RunStartedEvent"
+        },
+        {
+          "$ref": "#/$defs/OracleCasesGeneratedEvent"
+        },
+        {
+          "$ref": "#/$defs/NexusTelemetryEvent"
+        },
+        {
+          "$ref": "#/$defs/NodeSpawnedEvent"
+        },
+        {
+          "$ref": "#/$defs/NodeEvaluatedEvent"
+        },
+        {
+          "$ref": "#/$defs/NodePrunedEvent"
+        },
+        {
+          "$ref": "#/$defs/RunCompletedEvent"
+        },
+        {
+          "$ref": "#/$defs/RunErrorEvent"
+        }
+      ]
+    }
+  }
+}

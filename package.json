@@ -1,0 +1,18 @@
+{
+  "name": "cellproof",
+  "version": "0.0.0",
+  "private": true,
+  "description": "CellProof: turn a business .xlsx into an executable oracle and ship a web app verified against LibreOffice Calc.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "pnpm -r --if-present run build",
+    "test": "pnpm -r --if-present run test",
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "contracts:schema": "pnpm --filter @cellproof/contracts run schema"
+  }
+}
