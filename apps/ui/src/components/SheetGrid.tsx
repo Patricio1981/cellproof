@@ -61,7 +61,7 @@ export function SheetGrid({
   const selectedCell = selected ? cellMap.get(`${selected.row}:${selected.col}`) : undefined;
 
   return (
-    <div className="flex min-h-0 flex-col rounded-lg border border-slate-800 bg-slate-900" aria-label={label}>
+    <div className="flex h-full max-h-full min-h-0 flex-col overflow-hidden rounded-lg border border-slate-800 bg-slate-900" aria-label={label}>
       {/* Formula bar */}
       <div className="flex items-center gap-2 border-b border-slate-800 px-2 py-1.5 font-mono text-xs" data-testid="formula-bar">
         <span className="min-w-24 rounded bg-slate-800 px-2 py-0.5 text-slate-300">

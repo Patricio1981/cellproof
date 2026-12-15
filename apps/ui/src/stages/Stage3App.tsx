@@ -289,7 +289,7 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
           Original workbook (read-only). Click an output card to trace its upstream cells through the oracle&apos;s
           dependency graph.
         </p>
-        <div className="h-[520px]">
+        <div className="h-[520px] min-h-0 overflow-hidden">
           <SheetGrid
             sheets={inspect.sheets}
             inputKeys={inputKeys}

@@ -306,7 +306,7 @@ export function Stage1Ingest(props: Stage1Props) {
                 <span className="h-2 w-2 rounded-sm bg-emerald-500" /> Output
               </span>
             </div>
-            <div className="h-[460px]">
+            <div className="h-[460px] min-h-0 overflow-hidden">
               <SheetGrid
                 sheets={inspect.sheets}
                 inputKeys={inputKeys}
