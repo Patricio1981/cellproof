@@ -55,6 +55,10 @@ export function App({ api = defaultApi }: { api?: StudioApi }) {
   const [runError, setRunError] = useState<string | null>(null);
   const [quotaExhausted, setQuotaExhausted] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  /** The live (non-replay) run stream currently attached, so a dropped stream can be resumed. */
+  const activeStreamRef = useRef<{ runId: string; streamUrl: string } | null>(null);
+  /** SSE id of the last event received on the active live stream. */
+  const lastEventIdRef = useRef<string | null>(null);
 
   const setApiKey = (key: string | null) => {
     setApiKeyState(key);
@@ -76,6 +80,8 @@ export function App({ api = defaultApi }: { api?: StudioApi }) {
       setConfig(configFromInspect(res));
       setLoadedDemoId(demoId);
       abortRef.current?.abort();
+      activeStreamRef.current = null;
+      lastEventIdRef.current = null;
       dispatch({ type: "reset" });
     } catch (err) {
       setInspectError(`Could not inspect the workbook: ${(err as Error).message}`);
@@ -103,6 +109,18 @@ export function App({ api = defaultApi }: { api?: StudioApi }) {
     }
   };
 
+  const consumeLiveStream = (stream: { runId: string; streamUrl: string }, ctrl: AbortController) =>
+    consume(
+      (onEvent, signal) =>
+        api.streamRunEvents(stream, onEvent, signal, {
+          afterId: lastEventIdRef.current ?? undefined,
+          onEventId: (id) => {
+            lastEventIdRef.current = id;
+          },
+        }),
+      ctrl,
+    );
+
   const startLiveRun = async () => {
     if (!inspect || !config) return;
     abortRef.current?.abort();
@@ -120,9 +138,21 @@ export function App({ api = defaultApi }: { api?: StudioApi }) {
       return;
     }
     setRunBusy(false);
+    activeStreamRef.current = { runId: started.runId, streamUrl: started.streamUrl };
+    lastEventIdRef.current = null;
     dispatch({ type: "connecting", isRecordedReplay: false, raceVsSingleShot: config.raceVsSingleShot });
     setStage(2);
-    await consume((onEvent, signal) => api.streamRunEvents(started, onEvent, signal), ctrl);
+    await consumeLiveStream(started, ctrl);
+  };
+
+  const resumeLiveRun = async () => {
+    const stream = activeStreamRef.current;
+    if (!stream) return;
+    abortRef.current?.abort();
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    dispatch({ type: "resume" });
+    await consumeLiveStream(stream, ctrl);
   };
 
   const startReplay = async () => {
@@ -130,6 +160,8 @@ export function App({ api = defaultApi }: { api?: StudioApi }) {
     abortRef.current?.abort();
     const ctrl = new AbortController();
     abortRef.current = ctrl;
+    activeStreamRef.current = null;
+    lastEventIdRef.current = null;
     setRunError(null);
     dispatch({ type: "connecting", isRecordedReplay: true, raceVsSingleShot: config?.raceVsSingleShot ?? false });
     setStage(2);
@@ -139,6 +171,7 @@ export function App({ api = defaultApi }: { api?: StudioApi }) {
   const fetchReport = useCallback((signal?: AbortSignal) => api.fetchBenchmarks(signal), [api]);
 
   const status = hudStatus(run);
+  const canResume = !!run.error?.recoverable && !run.isRecordedReplay && activeStreamRef.current !== null;
 
   return (
     <div className="flex min-h-full flex-col">
@@ -188,7 +221,13 @@ export function App({ api = defaultApi }: { api?: StudioApi }) {
             hasApiKey={!!apiKey}
           />
         )}
-        {stage === 2 && <Stage2Tournament run={run} onOpenApp={() => setStage(3)} />}
+        {stage === 2 && (
+          <Stage2Tournament
+            run={run}
+            onOpenApp={() => setStage(3)}
+            onResume={canResume ? () => void resumeLiveRun() : undefined}
+          />
+        )}
         {stage === 3 && (
           <Stage3App
             inspect={inspect}

@@ -27,6 +27,8 @@ const STATUS_LABELS: Record<string, string> = {
 export interface Stage2Props {
   run: RunState;
   onOpenApp: () => void;
+  /** Re-attach to a dropped live stream (only provided for recoverable, non-replay errors). */
+  onResume?: () => void;
 }
 
 function NodeCard({
@@ -248,7 +250,7 @@ function Inspector({ run, node, onClose }: { run: RunState; node: TreeNode; onCl
   );
 }
 
-export function Stage2Tournament({ run, onOpenApp }: Stage2Props) {
+export function Stage2Tournament({ run, onOpenApp, onResume }: Stage2Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   if (run.phase === "idle") {
@@ -292,9 +294,23 @@ export function Stage2Tournament({ run, onOpenApp }: Stage2Props) {
       )}
 
       {run.error && (
-        <section role="alert" className="rounded-lg border border-rose-700 bg-rose-950/50 p-3 text-sm text-rose-200">
-          Run error: {run.error.message}
-          {run.error.recoverable ? " (recoverable)" : ""}
+        <section
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-700 bg-rose-950/50 p-3 text-sm text-rose-200"
+        >
+          <span>
+            Run error: {run.error.message}
+            {run.error.recoverable ? " (recoverable)" : ""}
+          </span>
+          {run.error.recoverable && onResume && (
+            <button
+              type="button"
+              onClick={onResume}
+              className="rounded bg-rose-600 px-3 py-1 text-xs font-semibold text-white hover:bg-rose-500"
+            >
+              Resume stream
+            </button>
+          )}
         </section>
       )}
 

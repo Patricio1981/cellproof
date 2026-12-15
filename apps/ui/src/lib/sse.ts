@@ -15,21 +15,29 @@ const KNOWN_TYPES: ReadonlySet<RunSseEventType> = new Set<RunSseEventType>([
 export interface ParsedSseMessage {
   event: string | null;
   data: string;
+  /** Value of the last `id:` field seen in this message, or null when the message carried none. */
+  id: string | null;
 }
 
 /**
- * Incremental `text/event-stream` parser (WHATWG semantics for `data:`/`event:` fields,
+ * Incremental `text/event-stream` parser (WHATWG semantics for `data:`/`event:`/`id:` fields,
  * comment lines and CRLF/LF line endings). Feed it decoded text chunks.
+ *
+ * `id` is tracked per message: it is reset after every dispatch so a message without an
+ * `id:` line reports `null` (callers keep their own "last event id" across messages).
+ * Per the spec, an `id:` value containing U+0000 is ignored.
  */
 export function createSseParser(onMessage: (msg: ParsedSseMessage) => void) {
   let buffer = "";
   let dataLines: string[] = [];
   let eventName: string | null = null;
+  let eventId: string | null = null;
 
   const dispatch = () => {
-    if (dataLines.length > 0) onMessage({ event: eventName, data: dataLines.join("\n") });
+    if (dataLines.length > 0) onMessage({ event: eventName, data: dataLines.join("\n"), id: eventId });
     dataLines = [];
     eventName = null;
+    eventId = null;
   };
 
   const processLine = (line: string) => {
@@ -41,6 +49,7 @@ export function createSseParser(onMessage: (msg: ParsedSseMessage) => void) {
     if (value.startsWith(" ")) value = value.slice(1);
     if (field === "data") dataLines.push(value);
     else if (field === "event") eventName = value;
+    else if (field === "id" && !value.includes("\u0000")) eventId = value;
   };
 
   return {
@@ -66,6 +75,8 @@ export interface DecodedEvent {
   event: RunSseEvent;
   /** Present when the payload did not pass the frozen contract schema (still dispatched if `type` is known). */
   schemaWarning?: string;
+  /** SSE `id:` of the message that carried this event (used for `Last-Event-ID` resumption). */
+  eventId?: string;
 }
 
 /** Decode one SSE `data:` payload into a typed `RunSseEvent`. Returns null for unknown / non-JSON payloads. */
@@ -97,7 +108,7 @@ export async function consumeRunEventStream(
   const decoder = new TextDecoder();
   const parser = createSseParser((msg) => {
     const decoded = decodeRunEvent(msg.data);
-    if (decoded) onEvent(decoded);
+    if (decoded) onEvent(msg.id !== null ? { ...decoded, eventId: msg.id } : decoded);
   });
   try {
     for (;;) {

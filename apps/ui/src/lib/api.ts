@@ -88,20 +88,134 @@ export async function startRun(
   return json<StartRunResponse>(res);
 }
 
-async function streamFrom(url: string, onEvent: (e: DecodedEvent) => void, signal?: AbortSignal): Promise<void> {
-  const res = await fetch(apiUrl(url), { headers: { Accept: "text/event-stream" }, signal });
+async function streamFrom(
+  url: string,
+  onEvent: (e: DecodedEvent) => void,
+  signal?: AbortSignal,
+  afterId?: string,
+): Promise<void> {
+  const headers: Record<string, string> = { Accept: "text/event-stream" };
+  let target = url;
+  if (afterId !== undefined) {
+    headers["Last-Event-ID"] = afterId;
+    target = `${url}${url.includes("?") ? "&" : "?"}after=${encodeURIComponent(afterId)}`;
+  }
+  const res = await fetch(apiUrl(target), { headers, signal });
   if (!res.ok) throw await readError(res);
   if (!res.body) throw new ApiError(res.status, "Event stream has no body");
   await consumeRunEventStream(res.body, onEvent);
 }
 
-export function streamRunEvents(
+/** Delay before reconnect attempt N (1-based → index N-1; the last value repeats). */
+export const RECONNECT_BACKOFF_MS: readonly number[] = [500, 1000, 2000, 4000, 8000];
+export const DEFAULT_MAX_RECONNECTS = 5;
+
+export interface StreamRunEventsOptions {
+  /** Resume after this SSE event id (sent as `Last-Event-ID` and `?after=`). */
+  afterId?: string;
+  /** Reconnect attempts after a dropped stream or transient error (default 5). */
+  maxRetries?: number;
+  /** Called right before reconnect attempt `attempt` (1-based) is made. */
+  onReconnect?: (attempt: number) => void;
+  /** Called with the SSE id of every newly dispatched event. */
+  onEventId?: (id: string) => void;
+  /** Override the backoff schedule (tests). Defaults to {@link RECONNECT_BACKOFF_MS}. */
+  backoffMs?: readonly number[];
+}
+
+function isAbortError(err: unknown): boolean {
+  return (err as { name?: unknown } | null)?.name === "AbortError";
+}
+
+/** Network failures (fetch/body read reject with TypeError) and HTTP 5xx are retried; 4xx and aborts never are. */
+export function isTransientStreamError(err: unknown): boolean {
+  if (isAbortError(err)) return false;
+  if (err instanceof ApiError) return err.status >= 500 && err.status <= 599;
+  return err instanceof TypeError;
+}
+
+function abortReason(signal: AbortSignal): unknown {
+  return signal.reason ?? new DOMException("The operation was aborted.", "AbortError");
+}
+
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(abortReason(signal));
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(abortReason(signal!));
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+function numericEventId(id: string | undefined): number | null {
+  return id !== undefined && /^\d+$/.test(id.trim()) ? Number(id.trim()) : null;
+}
+
+/**
+ * Stream a live run's SSE events, transparently reconnecting (with `Last-Event-ID` + `?after=`)
+ * when the stream ends before `run_completed` / `run_error` or fails transiently. Events whose
+ * numeric id was already dispatched are dropped, so `onEvent` never sees an event twice.
+ *
+ * Resolves when a terminal event arrives, or when the stream ends early and retries are
+ * exhausted (the caller decides how to report that). Rejects on non-transient errors, on a
+ * transient error once retries are exhausted, and on abort.
+ */
+export async function streamRunEvents(
   runIdOrStreamUrl: { runId: string; streamUrl?: string },
   onEvent: (e: DecodedEvent) => void,
   signal?: AbortSignal,
+  options: StreamRunEventsOptions = {},
 ): Promise<void> {
   const url = runIdOrStreamUrl.streamUrl || route(API_ROUTES.runEvents, { runId: runIdOrStreamUrl.runId });
-  return streamFrom(url, onEvent, signal);
+  const maxRetries = Math.max(0, options.maxRetries ?? DEFAULT_MAX_RECONNECTS);
+  const backoff = options.backoffMs && options.backoffMs.length > 0 ? options.backoffMs : RECONNECT_BACKOFF_MS;
+
+  let lastEventId = options.afterId;
+  let highestSeen = numericEventId(lastEventId) ?? -1;
+  let terminal = false;
+  let attempt = 0;
+
+  const handle = (decoded: DecodedEvent) => {
+    if (terminal) return;
+    const n = numericEventId(decoded.eventId);
+    if (n !== null) {
+      if (n <= highestSeen) return; // replayed by the server after a reconnect
+      highestSeen = n;
+    }
+    if (decoded.eventId !== undefined) {
+      lastEventId = decoded.eventId;
+      options.onEventId?.(decoded.eventId);
+    }
+    attempt = 0; // progress was made: the retry budget applies to consecutive failures
+    if (decoded.event.type === "run_completed" || decoded.event.type === "run_error") terminal = true;
+    onEvent(decoded);
+  };
+
+  for (;;) {
+    let failure: unknown = null;
+    try {
+      await streamFrom(url, handle, signal, lastEventId);
+      if (terminal) return;
+    } catch (err) {
+      if (signal?.aborted || !isTransientStreamError(err)) throw err;
+      if (terminal) return; // the run already finished; a late transport error is irrelevant
+      failure = err;
+    }
+    if (signal?.aborted) throw abortReason(signal);
+    if (attempt >= maxRetries) {
+      if (failure !== null) throw failure;
+      return;
+    }
+    await sleep(backoff[Math.min(attempt, backoff.length - 1)] ?? 0, signal);
+    attempt += 1;
+    options.onReconnect?.(attempt);
+  }
 }
 
 export function streamReplay(

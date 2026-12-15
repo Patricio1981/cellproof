@@ -18,7 +18,7 @@ afterEach(() => {
 });
 
 describe("UX fixes", () => {
-  it("does not duplicate the cellRef when the label is already the ref (Stage 3)", async () => {
+  it("never duplicates the cellRef and resolves a raw-ref output label to its row caption (Stage 3)", async () => {
     const user = userEvent.setup();
     const run = buildRun("verified");
     const artifact = run.completed?.status === "verified" ? run.completed.artifact : null;
@@ -49,9 +49,12 @@ describe("UX fixes", () => {
     expect(within(verifiedApp).getAllByText("Quote!B2")).toHaveLength(1);
     expect(within(verifiedApp).getAllByText("Quote!B18")).toHaveLength(1);
 
+    // The raw `Quote!B18` label resolves to the row caption in Quote!A18 ("Total");
+    // the cell address is kept once, as the subtle monospace tag.
     const outputCard = screen.getByTestId("output-card-total");
+    expect(within(outputCard).getByText("Total")).toBeInTheDocument();
     expect(within(outputCard).getAllByText("Quote!B18")).toHaveLength(1);
-    expect(outputCard.querySelector(".font-mono.text-\\[10px\\]")).toBeNull();
+    expect(outputCard.querySelectorAll(".font-mono.text-\\[10px\\]")).toHaveLength(1);
 
     const label = document.querySelector('label[for="input-qty"]');
     expect(label?.textContent).toBe("Quote!B2");

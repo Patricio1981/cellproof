@@ -81,7 +81,7 @@ describe("Stage 4 — Benchmark", () => {
     expect(within(own).getByText("Buildathon MIT")).toBeInTheDocument();
     expect(within(own).getAllByText("Fail")).toHaveLength(2);
     expect(within(own).getByText("Not verified")).toBeInTheDocument();
-    expect(within(own).getByText("None recorded")).toBeInTheDocument();
+    expect(within(own).getByTestId("partial-convergence")).toHaveTextContent("70/72 passed (2 residual divergences)");
     expect(screen.getByRole("columnheader", { name: "Limits / Failure Notes" })).toBeInTheDocument();
   });
 });

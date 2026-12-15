@@ -8,8 +8,11 @@ Built for the **Fireworks Ultra-fast Buildathon — Indie Track** (Dec 14–20, 
 
 | Service | URL |
 |---|---|
-| Live App (Fly.io) | https://cellproof-engine.fly.dev |
+| **Live App (Modal — primary)** | https://utcmitgol--cellproof.us-east.modal.run |
+| Live App (Fly.io — alternative) | https://cellproof-engine.fly.dev |
 | Oracle Service (Modal, LibreOffice Calc + pyuno) | https://utcmitgol--cellproof-oracle-modal-oracleservice-web.us-east.modal.run |
+
+The primary endpoint is a single persistent Modal container ([`apps/engine/modal_app.py`](apps/engine/modal_app.py)): always warm, never scaled past one container (runs live in memory), and without the 5-minute machine cap of a Fly.io trial account. The Fly.io deployment ([`apps/engine/fly.toml`](apps/engine/fly.toml)) serves the same build. See [Deployment](#deployment).
 
 The UI supports two modes:
 
@@ -19,6 +22,8 @@ The UI supports two modes:
 ## Measured Benchmark Results
 
 Measured 2026-12-15 against the live engine (`https://cellproof-engine.fly.dev`) with the live Modal oracle (LibreOffice 26.8.3.1). Single-shot and the tournament consume the exact same oracle case suite (same 70/30 train/held-out split and seed). Source: [`benchmarks/results.json`](benchmarks/results.json).
+
+> **Benchmark suite vs interactive suite.** The benchmark runner pins each workbook's input/output cells in [`benchmarks/manifest.json`](benchmarks/manifest.json) and uses a fixed seed, so its case counts are reproducible (e.g. **104** cases on the hero, **100** on `tiered-sales-commission`). Interactive Stage 1 runs and Recorded Replays instead use the I/O cells auto-detected by `/inspect`, which yields a different suite (e.g. **103** on the hero, **80** on `tiered-sales-commission`). Both are real oracle suites; they are simply not the same set of cells.
 
 | Workbook | Origin | Cases | Single-shot | Tournament | Tokens (S/T) | Time (S/T ms) |
 |---|---|---:|---|---|---:|---:|
@@ -47,7 +52,8 @@ The two non-verified workbooks are reported as-is:
 ```text
 packages/contracts/      @cellproof/contracts — frozen Zod schemas, TS types,
                          equivalence comparator, JSON Schema artifact
-apps/engine/             @cellproof/engine — Hono service on Fly.io: Nexus Auto
+apps/engine/             @cellproof/engine — Hono service (Modal primary via
+                         modal_app.py, Fly.io via fly.toml): Nexus Auto
                          speculative tournament, hermetic sandbox, oracle
                          orchestration, SSE API, ZIP exporter, recorded replays
 apps/ui/                 @cellproof/ui — React Studio UI (ingest, tournament
@@ -65,6 +71,9 @@ Flow: upload or pick a workbook → `POST /api/workbooks/inspect` → Modal orac
 Prerequisites: Node.js ≥ 24, pnpm 12.23.0, Python ≥ 3.11 with LibreOffice installed (for the oracle tests and local oracle).
 
 ```bash
+# Python environment for the oracle (--system-site-packages exposes LibreOffice's pyuno)
+python3 -m venv --system-site-packages .venv && ./.venv/bin/pip install -e "services/oracle-modal[test]"
+
 # Install and verify the monorepo
 pnpm install
 pnpm build
@@ -97,6 +106,29 @@ pnpm --filter benchmark-workbooks bench -- --markdown
 
 Single-package checks: `pnpm --filter @cellproof/contracts test`, `pnpm --filter @cellproof/engine test`, `pnpm --filter @cellproof/ui test`, `pnpm --filter benchmark-workbooks test`.
 
+## Deployment
+
+The engine image builds the whole monorepo (contracts → engine → UI) and serves the API and Studio UI on port 8080. Runs are held in memory, so each target runs **exactly one** instance.
+
+**Modal (primary)** — [`apps/engine/modal_app.py`](apps/engine/modal_app.py) (`APP_NAME = "cellproof-engine"`, label `cellproof`): one persistent container (`min_containers=1`, `max_containers=1`), up to 100 concurrent requests.
+
+```bash
+# from the repository root, with the Modal CLI authenticated (pip install modal)
+modal secret create cellproof-engine-secrets FIREWORKS_API_KEY=... ORACLE_MODAL_URL=...
+modal deploy apps/engine/modal_app.py
+# → https://<workspace>--cellproof.modal.run
+```
+
+**Fly.io (alternative)** — [`apps/engine/fly.toml`](apps/engine/fly.toml) + [`apps/engine/Dockerfile`](apps/engine/Dockerfile):
+
+```bash
+fly secrets set FIREWORKS_API_KEY=... ORACLE_MODAL_URL=... --config apps/engine/fly.toml
+fly deploy --config apps/engine/fly.toml --dockerfile apps/engine/Dockerfile \
+           --ignorefile apps/engine/Dockerfile.dockerignore .
+```
+
+The oracle service in `services/oracle-modal/` is deployed separately on Modal (see its README).
+
 ## Explicit Limitations & Equivalence Scope
 
 - **Equivalence target is LibreOffice Calc, not Microsoft Excel.** Verification means matching the Modal LibreOffice Calc oracle (LibreOffice 26.8.3.1 during the recorded benchmark) on the generated bounded input domain (train + held-out cases). It does not claim exhaustive equivalence over all possible inputs or Excel-specific behavior.
@@ -104,7 +136,7 @@ Single-package checks: `pnpm --filter @cellproof/contracts test`, `pnpm --filter
 - **Volatile and dynamic-array functions** (`TODAY`, `NOW`, `SEQUENCE`, `FILTER`, `UNIQUE`) are reported as oracle warnings / out-of-scope notes, not hidden.
 - **Oracle I/O heuristics are imperfect.** When `/inspect` misses a manifest-pinned ref, the benchmark runner synthesizes a conservative input/output spec and records it in `failureNotes`.
 - **Partial convergence is possible.** `loan-amortization-schedule.xlsx` reached 95/100 with 5 residual divergences and is honestly reported as unverified.
-- **Runs are in-memory** on a single always-on Fly.io machine; replays are labelled recordings, not live calls.
+- **Runs are in-memory** on a single always-on engine instance (one Modal container, or one Fly.io machine); replays are labelled recordings, not live calls.
 - **Time metrics** (`timeToVerifiedMs`) are wall-clock event-arrival times including SSE delivery overhead; `nexusLatencyMs` sums per-call Nexus latency.
 
 ## Disclosure (Buildathon Rules #4 & #8)
@@ -117,8 +149,8 @@ Single-package checks: `pnpm --filter @cellproof/contracts test`, `pnpm --filter
   - ClosedXML — `closedxml_using_tables.xlsx` — **MIT**
   - Buildathon clean-room — `b2b-print-quote-hero.xlsx`, `tiered-sales-commission.xlsx`, `freight-zone-weight-tariff.xlsx`, `loan-amortization-schedule.xlsx` — **MIT**
   
-  Provenance, source URLs, hashes, and attribution are recorded in [`benchmarks/manifest.json`](benchmarks/manifest.json). All data is synthetic; no real PII.
+  Provenance, source URLs, hashes, and attribution are recorded in [`benchmarks/manifest.json`](benchmarks/manifest.json); full license texts and attributions are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). All data is synthetic; no real PII.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Third-party workbooks keep their upstream licenses (MIT, or Apache-2.0 OR MIT) — see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

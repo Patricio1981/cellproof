@@ -22,6 +22,117 @@ function OriginBadge({ origin }: { origin: BenchmarkWorkbookResult["origin"] }) 
   );
 }
 
+const NAME_GUARD = /#NAME\?/;
+/** Note fragments that explain *why* a row failed; everything else is manifest / `/inspect` bookkeeping. */
+const PRIMARY_REASON = /#NAME\?|baseline guard|partial convergence/i;
+
+/** Split a runner `failureNotes` string into the visible reason(s) and collapsible synthesis details. */
+export function splitFailureNotes(notes: string | undefined | null): { primary: string[]; details: string[] } {
+  const trimmed = notes?.trim() ?? "";
+  if (trimmed === "") return { primary: [], details: [] };
+  if (!trimmed.includes("|")) return { primary: [trimmed], details: [] };
+  const parts = trimmed
+    .split("|")
+    .map((p) => p.trim())
+    .filter((p) => p !== "");
+  return {
+    primary: parts.filter((p) => PRIMARY_REASON.test(p)),
+    details: parts.filter((p) => !PRIMARY_REASON.test(p)),
+  };
+}
+
+function hitsNameGuard(r: BenchmarkWorkbookResult): boolean {
+  return NAME_GUARD.test(r.failureNotes ?? "");
+}
+
+function FailureNotesCell({ r }: { r: BenchmarkWorkbookResult }) {
+  const { primary, details } = splitFailureNotes(r.failureNotes);
+  const partial = !r.tournament.verified && !hitsNameGuard(r);
+  if (!partial && primary.length === 0 && details.length === 0) {
+    return <span className="text-slate-500">None recorded</span>;
+  }
+  return (
+    <div className="flex flex-col gap-1">
+      {partial && (
+        <span
+          className="self-start rounded bg-amber-900/60 px-1.5 py-0.5 text-[11px] font-semibold text-amber-100"
+          data-testid="partial-convergence"
+        >
+          {formatInt(r.tournament.passedCases)}/{formatInt(r.casesExecuted)} passed (
+          {formatInt(r.tournament.residualDivergences)} residual divergences)
+        </span>
+      )}
+      {primary.map((p) => (
+        <span key={p} className={NAME_GUARD.test(p) ? "font-medium text-rose-200" : undefined}>
+          {p}
+        </span>
+      ))}
+      {details.length > 0 && (
+        <details>
+          <summary className="cursor-pointer text-[11px] text-slate-400">Manifest / inspect notes ({details.length})</summary>
+          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-400">
+            {details.map((d, i) => (
+              <li key={`${i}-${d}`}>{d}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
+
+function SummaryCard({ title, value, detail, tone }: { title: string; value: string; detail: string; tone: "emerald" | "slate" | "amber" }) {
+  const border = { emerald: "border-emerald-600/70", slate: "border-slate-700", amber: "border-amber-600/70" }[tone];
+  return (
+    <div className={`rounded-lg border ${border} bg-slate-900 p-3`} data-testid="benchmark-kpi">
+      <p className="text-[11px] uppercase tracking-wider text-slate-400">{title}</p>
+      <p className="mt-0.5 text-xl font-semibold text-slate-100">{value}</p>
+      <p className="mt-0.5 text-xs text-slate-400">{detail}</p>
+    </div>
+  );
+}
+
+/** Three headline KPIs computed from the recorded results (never estimated). */
+export function BenchmarkSummary({ report }: { report: BenchmarkReport }) {
+  const total = report.results.length;
+  if (total === 0) return null;
+  const verified = report.results.filter((r) => r.tournament.verified);
+  const ssPassed = report.results.filter((r) => r.singleShot.verified).length;
+  const unverified = report.results.filter((r) => !r.tournament.verified);
+  const unverifiedDetail =
+    unverified.length === 0
+      ? "Every workbook verified"
+      : unverified
+          .map((r) =>
+            hitsNameGuard(r)
+              ? `${r.filename}: #NAME? guard`
+              : `${r.filename}: ${formatInt(r.tournament.passedCases)}/${formatInt(r.casesExecuted)} · ${formatInt(r.tournament.residualDivergences)} residual`,
+          )
+          .join(" · ");
+  return (
+    <div className="grid gap-3 sm:grid-cols-3" aria-label="Benchmark summary">
+      <SummaryCard
+        title="Nexus Tournament"
+        value={`${verified.length}/${total} Verified`}
+        detail="0 divergences on every verified workbook (train + held-out)"
+        tone="emerald"
+      />
+      <SummaryCard
+        title="Single-shot Baseline"
+        value={`${ssPassed}/${total} Verified`}
+        detail="Same oracle cases, same seed and split"
+        tone="slate"
+      />
+      <SummaryCard
+        title="Honest Non-Verified"
+        value={`${unverified.length}/${total}`}
+        detail={unverifiedDetail}
+        tone="amber"
+      />
+    </div>
+  );
+}
+
 export function BenchmarkTable({ report }: { report: BenchmarkReport }) {
   if (report.results.length === 0) {
     return (
@@ -80,7 +191,7 @@ export function BenchmarkTable({ report }: { report: BenchmarkReport }) {
                 {formatInt(r.tournament.totalTokens)} / {formatInt(r.tournament.turns)}
               </td>
               <td className="max-w-72 border-l border-slate-800 px-2 py-1.5 text-slate-300">
-                {r.failureNotes?.trim() ? r.failureNotes : <span className="text-slate-500">None recorded</span>}
+                <FailureNotesCell r={r} />
               </td>
             </tr>
           ))}
@@ -111,6 +222,13 @@ export function Stage4Benchmark({ fetchReport }: Stage4Props) {
         <p className="text-sm text-slate-400">
           Paired metrics on the same oracle cases per workbook. Failures are reported as-is.
         </p>
+        <p className="mt-1 text-[11px] text-slate-400" data-testid="benchmark-methodology">
+          Case counts here come from manifest-pinned I/O cells and a fixed seed (benchmarks/manifest.json), e.g. 104 on the
+          hero and 100 on tiered commission.
+          <br />
+          Interactive Stage 1 runs and Replays use /inspect auto-detected I/O, so their suites differ (e.g. 103 on the hero,
+          80 on tiered commission).
+        </p>
         {report && (
           <p className="mt-1 text-[11px] text-slate-500">
             Generated {report.generatedAt} · endpoint {report.nexusEndpoint}
@@ -123,6 +241,7 @@ export function Stage4Benchmark({ fetchReport }: Stage4Props) {
         </p>
       )}
       {!report && !error && <p className="text-sm text-slate-400">Loading benchmark results…</p>}
+      {report && <BenchmarkSummary report={report} />}
       {report && <BenchmarkTable report={report} />}
     </div>
   );

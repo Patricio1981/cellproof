@@ -67,7 +67,9 @@ export type RunAction =
   | { type: "reset" }
   | { type: "connecting"; isRecordedReplay: boolean; raceVsSingleShot: boolean }
   | { type: "event"; event: RunSseEvent; schemaWarning?: string; nowMs?: number }
-  | { type: "client_error"; message: string; recoverable: boolean };
+  | { type: "client_error"; message: string; recoverable: boolean }
+  /** Re-attach to a dropped live stream: keep everything received so far, clear the error. */
+  | { type: "resume" };
 
 export function runReducer(state: RunState, action: RunAction): RunState {
   switch (action.type) {
@@ -82,6 +84,8 @@ export function runReducer(state: RunState, action: RunAction): RunState {
       };
     case "client_error":
       return { ...state, phase: "error", error: { message: action.message, recoverable: action.recoverable } };
+    case "resume":
+      return { ...state, phase: state.completed ? "completed" : "running", error: null };
     case "event": {
       const next = applyEvent(state, action.event, action.nowMs ?? Date.now());
       return action.schemaWarning ? { ...next, schemaWarnings: [...next.schemaWarnings, action.schemaWarning] } : next;

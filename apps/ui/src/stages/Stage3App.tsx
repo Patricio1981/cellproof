@@ -20,6 +20,7 @@ import {
   type CellKey,
 } from "../lib/cells";
 import { buildBreadcrumb, computeLineage, type LineageValueSource } from "../lib/lineage";
+import { pickPrimaryOutputId, resolveOutputLabel } from "../lib/outputLabels";
 import { pickIntermediates, type RunState } from "../lib/runState";
 import { defaultInputValues, roleKeys, type StudioConfig } from "../lib/studioConfig";
 
@@ -128,6 +129,12 @@ function InputControl({
   );
 }
 
+/** Subtle monospace cell address, shown only when the visible label is not already that address. */
+function CellRefTag({ label, cellRef }: { label: string; cellRef: string }) {
+  if (label.trim().toLowerCase() === cellRef.trim().toLowerCase()) return null;
+  return <span className="ml-1 font-mono text-[10px] font-normal text-slate-500">{cellRef}</span>;
+}
+
 export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stage3Props) {
   const completed = run.completed;
   const artifact = completed?.status === "verified" ? completed.artifact : null;
@@ -140,6 +147,10 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
   }, [inspect, config]);
 
   const fieldIds = useMemo(() => artifact?.uiConfig.inputGroups.flatMap((g) => g.fieldIds) ?? [], [artifact]);
+  const defaultInputs = useMemo(() => {
+    const specs = fieldIds.map((id) => specsById.get(id)).filter((s): s is InputFieldSpec => !!s);
+    return defaultInputValues(specs);
+  }, [fieldIds, specsById]);
 
   const [inputs, setInputs] = useState<Record<string, CellValue>>({});
   const [result, setResult] = useState<CalculateResult | null>(null);
@@ -157,11 +168,10 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
   // Reset inputs to the workbook defaults whenever a new artifact arrives.
   useEffect(() => {
     if (!artifact) return;
-    const specs = fieldIds.map((id) => specsById.get(id)).filter((s): s is InputFieldSpec => !!s);
-    setInputs(defaultInputValues(specs));
+    setInputs(defaultInputs);
     setLive(null);
     setSelectedOutputId(null);
-  }, [artifact, fieldIds, specsById]);
+  }, [artifact, defaultInputs]);
 
   // Bring the lineage panel into view when an output is selected.
   useEffect(() => {
@@ -204,6 +214,18 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
         setCalcError(`calculate() failed: ${err.message}`);
       });
   }, [inputs, artifact]);
+
+  const outputLabels = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const card of artifact?.uiConfig.outputCards ?? []) {
+      map.set(card.outputId, resolveOutputLabel(card, inspect?.sheets ?? []));
+    }
+    return map;
+  }, [artifact, inspect]);
+  const primaryTotalId = useMemo(
+    () => pickPrimaryOutputId(artifact?.uiConfig.outputCards ?? [], outputLabels),
+    [artifact, outputLabels],
+  );
 
   const selectedCard = artifact?.uiConfig.outputCards.find((c) => c.outputId === selectedOutputId) ?? null;
   const lineage = useMemo(
@@ -263,6 +285,15 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
     : [];
   const diffCount = compareRows.filter((r) => !r.match).length;
   const inputsChangedSinceLive = live ? JSON.stringify(live.inputs) !== JSON.stringify(inputs) : false;
+  // Lineage values come from LibreOffice for a specific input set: the workbook defaults
+  // (baseline) or the inputs sent at the last Compare Live. Flag when the form has moved on.
+  const inputsDifferFromTrace =
+    intermediates.source === "live"
+      ? inputsChangedSinceLive
+      : JSON.stringify(inputs) !== JSON.stringify(defaultInputs);
+  const labelFor = (card: { outputId: string; label: string }) => outputLabels.get(card.outputId) ?? card.label;
+  const isPrimary = (card: { outputId: string; highlightPrimary?: boolean }) =>
+    primaryTotalId !== null ? card.outputId === primaryTotalId : !!card.highlightPrimary;
 
   const runCompare = async () => {
     if (!completed.runId) return;
@@ -305,13 +336,37 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
 
         {lineage && selectedCard && (
           <section ref={lineageRef} className="rounded-lg border border-amber-500/50 bg-slate-900 p-3" aria-label="Why this value?">
-            <h3 className="text-sm font-semibold text-amber-200">Why this value? — {selectedCard.label}</h3>
+            <h3 className="text-sm font-semibold text-amber-200">
+              Why this value? — {labelFor(selectedCard)}
+              <CellRefTag label={labelFor(selectedCard)} cellRef={selectedCard.cellRef} />
+            </h3>
             <p className="text-[11px] text-slate-400">
               Deterministic lineage from the workbook&apos;s dependency graph · values from{" "}
               {intermediates.source === "live"
                 ? `${oracleName} for the inputs sent at the last Compare Live (${live?.at.toLocaleTimeString("en-US")})`
                 : `${oracleName} for the workbook's default inputs`}
             </p>
+            {inputsDifferFromTrace && (
+              <div
+                role="status"
+                data-testid="trace-mismatch-banner"
+                className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded border border-amber-500/60 bg-amber-500/10 px-2 py-1.5 text-xs text-amber-100"
+              >
+                <span>
+                  {intermediates.source === "baseline"
+                    ? "Showing LibreOffice baseline values (workbook defaults) — your edited inputs are not reflected here yet."
+                    : "Inputs changed since your last Compare Live run — trace reflects previous inputs."}
+                </span>
+                <button
+                  type="button"
+                  onClick={runCompare}
+                  disabled={liveBusy || !result}
+                  className="rounded bg-amber-600 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-amber-500 disabled:opacity-50"
+                >
+                  {liveBusy ? "Comparing…" : "Compare Live now"}
+                </button>
+              </div>
+            )}
             <ol className="mt-2 space-y-1" data-testid="lineage-breadcrumb">
               {breadcrumb.map((item) => (
                 <li
@@ -394,25 +449,26 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
             {ui.outputCards.map((card) => {
               const value = result?.outputs[card.outputId];
               const selected = card.outputId === selectedOutputId;
+              const primary = isPrimary(card);
+              const label = labelFor(card);
               return (
                 <button
                   key={card.outputId}
                   type="button"
                   onClick={() => setSelectedOutputId(card.outputId)}
                   data-testid={`output-card-${card.outputId}`}
+                  data-primary={primary ? "true" : undefined}
                   className={`rounded-lg border p-2 text-left transition ${
                     selected ? "border-amber-400 bg-amber-500/10" : "border-slate-700 hover:border-slate-500"
-                  } ${card.highlightPrimary ? "sm:col-span-2" : ""}`}
+                  } ${primary ? "sm:col-span-2" : ""}`}
                   title="Why this value? Click to trace its lineage"
                 >
                   <span className="block text-xs text-slate-400">
-                    {card.label}{" "}
-                    {card.label.trim().toLowerCase() !== card.cellRef.trim().toLowerCase() && (
-                      <span className="font-mono text-[10px] text-slate-500">{card.cellRef}</span>
-                    )}
+                    {label}
+                    <CellRefTag label={label} cellRef={card.cellRef} />
                   </span>
                   <span
-                    className={`block font-mono ${card.highlightPrimary ? "text-2xl" : "text-lg"} text-emerald-200`}
+                    className={`block font-mono ${primary ? "text-2xl" : "text-lg"} text-emerald-200`}
                     data-testid={`output-value-${card.outputId}`}
                   >
                     {result ? formatDisplayValue(value, ui.formatting[card.outputId]) : "…"}
@@ -471,7 +527,10 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
               <tbody className="font-mono">
                 {compareRows.map((r) => (
                   <tr key={r.card.outputId}>
-                    <td className="py-0.5 text-slate-300">{r.card.label}</td>
+                    <td className="py-0.5 text-slate-300">
+                      {labelFor(r.card)}
+                      <CellRefTag label={labelFor(r.card)} cellRef={r.card.cellRef} />
+                    </td>
                     <td className="text-slate-100">{formatCellValue(r.actual)}</td>
                     <td className="text-slate-100">{formatCellValue(r.expected)}</td>
                     <td className={r.match ? "text-emerald-300" : "text-rose-300"}>{r.match ? "Match" : "Diff"}</td>
