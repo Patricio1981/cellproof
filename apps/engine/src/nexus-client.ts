@@ -27,6 +27,8 @@ export interface ChatRequest {
   messages: ChatMessage[];
   temperature?: number;
   maxTokens?: number;
+  /** Optional reasoning effort hint sent as `reasoning_effort` (defaults to "low"). */
+  reasoningEffort?: "low" | "medium" | "high" | "none";
   /** Optional external cancellation (e.g. a time-boxed fuzz call). */
   signal?: AbortSignal;
 }
@@ -164,7 +166,8 @@ export class NexusClient implements LlmClient {
       model: NEXUS_MODEL,
       messages: request.messages,
       temperature: request.temperature ?? 0.2,
-      max_tokens: request.maxTokens ?? 8192,
+      max_tokens: request.maxTokens ?? 16384,
+      reasoning_effort: request.reasoningEffort ?? "low",
       stream,
       ...(stream ? { stream_options: { include_usage: true } } : {}),
     });
@@ -196,12 +199,16 @@ export class NexusClient implements LlmClient {
     let ttftMs: number | null = null;
     let model: string | null = null;
     let usage: RawUsage | null = null;
+    let finishReason: string | null = null;
     for await (const data of sseDataLines(res.body)) {
       if (data === "" || data === "[DONE]") continue;
       let chunk: {
         model?: unknown;
         usage?: RawUsage | null;
-        choices?: Array<{ delta?: { content?: string | null; reasoning_content?: string | null } }>;
+        choices?: Array<{
+          delta?: { content?: string | null; reasoning_content?: string | null };
+          finish_reason?: unknown;
+        }>;
       };
       try {
         chunk = JSON.parse(data);
@@ -215,10 +222,13 @@ export class NexusClient implements LlmClient {
         const delta = choice.delta;
         if (ttftMs === null && isFirstTokenDelta(delta)) ttftMs = this.now() - start;
         if (typeof delta?.content === "string") content += delta.content;
+        if (typeof choice.finish_reason === "string" && choice.finish_reason !== "") {
+          finishReason = choice.finish_reason;
+        }
       }
     }
     const latencyMs = this.now() - start;
-    return { content, raw: { model, usage } satisfies RawExtract, latencyMs, ttftMs };
+    return { content, raw: { model, usage } satisfies RawExtract, latencyMs, ttftMs, finishReason };
   }
 
   private async runNonStream(request: ChatRequest, signal: AbortSignal) {
@@ -255,8 +265,11 @@ export class NexusClient implements LlmClient {
             buildTelemetry({ role: request.role, raw: s.raw, latencyMs: s.latencyMs, ttftMs: s.ttftMs, streamUsed: true }),
           );
           // Automatic fallback: the stream must carry usage AND model (and content) to be trusted.
-          if (s.raw.usage !== null && s.raw.model !== null && s.content !== "") {
-            return { content: s.content, telemetry, calls };
+          if (s.raw.usage !== null && s.raw.model !== null) {
+            if (s.content !== "") return { content: s.content, telemetry, calls };
+            // A truncated reasoning call (finish_reason "length", no visible content) is a real,
+            // billed call — do not duplicate it with a non-stream retry.
+            if (s.finishReason === "length") return { content: "", telemetry, calls };
           }
         } catch (err) {
           if (err instanceof NexusHttpError && (err.status === 401 || err.status === 403 || err.status === 429)) {

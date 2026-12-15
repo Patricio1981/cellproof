@@ -57,6 +57,8 @@ describe("NexusClient", () => {
     expect(calls[0]!.body.model).toBe("auto");
     expect(calls[0]!.body.stream).toBe(true);
     expect(calls[0]!.body.stream_options).toEqual({ include_usage: true });
+    expect(calls[0]!.body.max_tokens).toBe(16384);
+    expect(calls[0]!.body.reasoning_effort).toBe("low");
     expect(calls[0]!.headers.authorization).toBe("Bearer k");
     expect(res.content).toBe("hello world");
     const t = res.telemetry;
@@ -115,6 +117,61 @@ describe("NexusClient", () => {
     expect(res.telemetry.completionTokens).toBeNull();
     expect(res.telemetry.measuredTokPerSec).toBeNull();
     expect(res.telemetry.ttftMs).toBeNull();
+  });
+
+  it("honours explicit maxTokens and reasoningEffort", async () => {
+    const { impl, calls } = fakeFetch(() =>
+      sseResponse([
+        { model: "m", choices: [{ delta: { content: "ok" } }] },
+        { model: "m", choices: [], usage: { prompt_tokens: 1, completion_tokens: 2 } },
+        "[DONE]",
+      ]),
+    );
+    const client = new NexusClient({ apiKey: "k", fetchImpl: impl, now: clock(10) });
+    await client.chat({ role: "candidate_gen", messages: [], maxTokens: 256, reasoningEffort: "high" });
+    expect(calls[0]!.body.max_tokens).toBe(256);
+    expect(calls[0]!.body.reasoning_effort).toBe("high");
+  });
+
+  it("does not duplicate a truncated reasoning call (usage + model + empty content + finish_reason length)", async () => {
+    const { impl, calls } = fakeFetch(() =>
+      sseResponse([
+        { model: "accounts/fireworks/models/glm-5p3-fast", choices: [{ delta: { reasoning_content: "thinking..." } }] },
+        {
+          model: "accounts/fireworks/models/glm-5p3-fast",
+          choices: [{ delta: {}, finish_reason: "length" }],
+          usage: { prompt_tokens: 50, completion_tokens: 16384 },
+        },
+        "[DONE]",
+      ]),
+    );
+    const client = new NexusClient({ apiKey: "k", fetchImpl: impl, now: clock(10) });
+    const res = await client.chat({ role: "candidate_gen", messages: [{ role: "user", content: "x" }] });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.body.stream).toBe(true);
+    expect(res.content).toBe("");
+    expect(res.calls).toHaveLength(1);
+    expect(res.telemetry.streamUsed).toBe(true);
+    expect(res.telemetry.completionTokens).toBe(16384);
+  });
+
+  it("still falls back when empty content has no finish_reason length", async () => {
+    const { impl, calls } = fakeFetch((body) =>
+      body.stream
+        ? sseResponse([
+            { model: "m-stream", choices: [{ delta: {} }], usage: { prompt_tokens: 5, completion_tokens: 0 } },
+            "[DONE]",
+          ])
+        : new Response(
+            JSON.stringify({ model: "m-final", choices: [{ message: { content: "full answer" } }], usage: { prompt_tokens: 10, completion_tokens: 20 } }),
+            { status: 200 },
+          ),
+    );
+    const client = new NexusClient({ apiKey: "k", fetchImpl: impl, now: clock(10) });
+    const res = await client.chat({ role: "repair", messages: [{ role: "user", content: "x" }] });
+    expect(calls.map((c) => c.body.stream)).toEqual([true, false]);
+    expect(res.content).toBe("full answer");
+    expect(res.calls).toHaveLength(2);
   });
 
   it("does not retry auth / rate-limit errors as non-stream", async () => {
