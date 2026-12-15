@@ -1,0 +1,42 @@
+{
+  "generatedAt": "2026-12-15T03:25:16.026Z",
+  "license": "MIT",
+  "files": [
+    {
+      "id": "b2b-print-quote-hero",
+      "filename": "b2b-print-quote-hero.xlsx",
+      "sha256": "1ccb89d6ee0ba99c0047b58b84523e5dd7172a853c8f363e7dc22904dbfd0b91",
+      "bytes": 11664,
+      "license": "MIT",
+      "authoredAt": "2026-12-15",
+      "recalculatedWith": "local LibreOffice (preview cache only)"
+    },
+    {
+      "id": "tiered-sales-commission",
+      "filename": "tiered-sales-commission.xlsx",
+      "sha256": "b2c52cdfbd2c393bf382f8083a4d39a9cd19600741862828e68d9a1b1586236c",
+      "bytes": 10647,
+      "license": "MIT",
+      "authoredAt": "2026-12-15",
+      "recalculatedWith": "local LibreOffice (preview cache only)"
+    },
+    {
+      "id": "freight-zone-weight-tariff",
+      "filename": "freight-zone-weight-tariff.xlsx",
+      "sha256": "a6c315851c4bbc1b3d49ab0088de8afd9db30824686bfa247a835ce7334a9f05",
+      "bytes": 9524,
+      "license": "MIT",
+      "authoredAt": "2026-12-15",
+      "recalculatedWith": "local LibreOffice (preview cache only)"
+    },
+    {
+      "id": "loan-amortization-schedule",
+      "filename": "loan-amortization-schedule.xlsx",
+      "sha256": "b9a4eef7259897fc19a215fa684b6156fa1430f2be7c909e81d6a778f4edaa08",
+      "bytes": 11161,
+      "license": "MIT",
+      "authoredAt": "2026-12-15",
+      "recalculatedWith": "local LibreOffice (preview cache only)"
+    }
+  ]
+}

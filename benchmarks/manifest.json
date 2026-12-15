@@ -1,0 +1,622 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-15T03:30:00Z",
+  "workbooksDir": "workbooks",
+  "nexusEndpoint": "https://api.fireworks.ai/inference/v1/chat/completions",
+  "cohort": {
+    "external": 6,
+    "authored": 4,
+    "heroWorkbookId": "b2b-print-quote-hero"
+  },
+  "auditNotes": [
+    "Cohort A files were downloaded byte-for-byte from their upstream open-source URLs and verified against the SHA-256 in specs/04_EXCEL_TRAPS_AND_BENCHMARK_PLAN.md §3 (see workbooks/_fetch-report.json).",
+    "The SHA-256 printed in specs/04 §3 for closedxml_formulas_eval.xlsx has 63 hex characters and cannot be a valid SHA-256; the 64-character hash in this manifest was measured from the upstream file on 2026-12-15. The file is not part of the benchmark cohort (see next note).",
+    "Tuesday /inspect gate status: oracle-modal was not deployed yet when this manifest was authored, so /inspect could not be run. Every external workbook was statically audited with benchmarks/scripts/static_inspect.py (no macros, no external links, formulas and I/O mapped). Run `pnpm --filter benchmark-workbooks bench -- --inspect-only` once oracle-modal is live and record the result before publishing benchmark numbers.",
+    "Static pre-audit replaced two Cohort A files that are unit-test grids without clear business I/O: ironcalc_pmt_suite.xlsx and closedxml_formulas_eval.xlsx. They were replaced with the already-audited substitutes ironcalc_gantt_project_tracker.xlsx and closedxml_using_tables.xlsx, exactly as the Tuesday gate instructs.",
+    "closedxml_using_tables.xlsx is the weakest business-I/O workbook in the cohort (a contacts table with age and SUBTOTAL formulas). It is declared as such rather than hidden; replace it with a stronger audited workbook if one becomes available.",
+    "All 4 Cohort B workbooks are clean-room MIT fixtures authored in this repository on 2026-12-15. Their cached values were filled by a local LibreOffice 24.2.7.2 recalc for preview only; the Modal oracle (LibreOffice 25.2.x) recalculates every benchmark case and is the sole source of expected values.",
+    "No workbook contains macros, external links, or real PII. External workbook content was not modified."
+  ],
+  "entries": [
+    {
+      "id": "ironcalc_invoice",
+      "filename": "ironcalc_invoice.xlsx",
+      "domain": "B2B invoicing and accounts receivable",
+      "origin": "external_third_party",
+      "source_url": "https://raw.githubusercontent.com/ironcalc/IronCalc/main/xlsx/tests/templates/invoice.xlsx",
+      "license": "Apache-2.0 OR MIT",
+      "attribution": "IronCalc project — xlsx/tests/templates/invoice.xlsx (github.com/ironcalc/IronCalc)",
+      "sha256": "1b98e69f3481a56534cbefd089a8bb7f933d1fd19e8aebd77a0f5c4376e8e0df",
+      "input_refs": [
+        "Invoice!F15",
+        "Invoice!G15",
+        "Invoice!F16",
+        "Invoice!G16",
+        "Invoice!F17",
+        "Invoice!G17",
+        "Settings!C19",
+        "Settings!C20"
+      ],
+      "output_refs": [
+        "Invoice!H15",
+        "Invoice!H26",
+        "Invoice!H27",
+        "Invoice!H5"
+      ],
+      "traps_present": [
+        "volatile TODAY/NOW (Issue Date and METADATA)",
+        "WORKDAY due date based on payment terms",
+        "dynamic array SEQUENCE (best_effort)",
+        "VAT ROUND to cents",
+        "defined-name indirection (VatRate, PaymentTermsDays)"
+      ],
+      "is_hero_demo": false,
+      "audit": {
+        "staticInspectAt": "2026-12-15",
+        "oracleInspectVerifiedAt": null,
+        "oracleInspectStatus": "pending: oracle-modal not deployed at authoring time",
+        "hasMacros": false,
+        "externalLinks": false,
+        "staticFormulaCount": 16,
+        "staticFunctions": [
+          "AND",
+          "COUNTA",
+          "IF",
+          "ISNUMBER",
+          "NOW",
+          "ROUND",
+          "SEQUENCE",
+          "SUM",
+          "TODAY",
+          "WORKDAY"
+        ]
+      },
+      "notes": "H28 (TOTAL DUE) is a hardcoded constant in the upstream file, so it is deliberately not used as an output; H26/H27 are the real formula results. H5 depends on TODAY via WORKDAY and is included to exercise volatile handling honestly."
+    },
+    {
+      "id": "ironcalc_travel_expenses",
+      "filename": "ironcalc_travel_expenses.xlsx",
+      "domain": "Travel and expense tracking",
+      "origin": "external_third_party",
+      "source_url": "https://raw.githubusercontent.com/ironcalc/IronCalc/main/xlsx/tests/templates/travel_expenses_tracker.xlsx",
+      "license": "Apache-2.0 OR MIT",
+      "attribution": "IronCalc project — xlsx/tests/templates/travel_expenses_tracker.xlsx (github.com/ironcalc/IronCalc)",
+      "sha256": "45309189e60959d2ff788c0071da3af28c3ecc92c07e41bdde2f22f3c588e295",
+      "input_refs": [
+        "'Expenses log'!F2",
+        "'Expenses log'!F3",
+        "'Expenses log'!F4",
+        "'Expenses log'!F5",
+        "'Expenses log'!F6",
+        "'Expenses log'!F7",
+        "'Expenses log'!F8",
+        "'Expenses log'!F9",
+        "'Expenses log'!F10",
+        "'Expenses log'!D2",
+        "'Expenses log'!D3",
+        "'Expenses log'!D4",
+        "'Expenses log'!D5"
+      ],
+      "output_refs": [
+        "Overview!E8",
+        "Overview!E9",
+        "Overview!E10",
+        "Overview!E11",
+        "Overview!E12",
+        "Overview!E13",
+        "Overview!F8",
+        "Overview!F9",
+        "Overview!F10",
+        "Overview!C20",
+        "Overview!C21",
+        "Overview!C22"
+      ],
+      "traps_present": [
+        "dynamic arrays FILTER/UNIQUE (best_effort)",
+        "SUMIF aggregation over a 146-row log",
+        "LARGE + INDEX/MATCH top-3 ranking",
+        "date-span division for cost per day"
+      ],
+      "is_hero_demo": false,
+      "audit": {
+        "staticInspectAt": "2026-12-15",
+        "oracleInspectVerifiedAt": null,
+        "oracleInspectStatus": "pending: oracle-modal not deployed at authoring time",
+        "hasMacros": false,
+        "externalLinks": false,
+        "staticFormulaCount": 32,
+        "staticFunctions": [
+          "FILTER",
+          "INDEX",
+          "LARGE",
+          "MATCH",
+          "MAX",
+          "MIN",
+          "SUMIF",
+          "UNIQUE"
+        ]
+      },
+      "notes": "Overview!E14 (TOTAL) is a hardcoded constant in the upstream file and is not used as an output. Amount and type cells from the first rows of the log are the pinned inputs; the SUMIF outputs aggregate the whole log."
+    },
+    {
+      "id": "ironcalc_weekly_timesheet",
+      "filename": "ironcalc_weekly_timesheet.xlsx",
+      "domain": "Weekly timesheet and month overview",
+      "origin": "external_third_party",
+      "source_url": "https://raw.githubusercontent.com/ironcalc/IronCalc/main/xlsx/tests/templates/weekly_timesheet.xlsx",
+      "license": "Apache-2.0 OR MIT",
+      "attribution": "IronCalc project — xlsx/tests/templates/weekly_timesheet.xlsx (github.com/ironcalc/IronCalc)",
+      "sha256": "b81160fb0edf01a17cf388bd66f8dbdeecbfe511337e46880cd3b39e629a2ee0",
+      "input_refs": [
+        "Timesheet!C3",
+        "Timesheet!C4",
+        "Timesheet!C5",
+        "Timesheet!C6",
+        "Timesheet!E3",
+        "Timesheet!E4",
+        "Timesheet!E5",
+        "Timesheet!E6",
+        "Timesheet!E7",
+        "Timesheet!E8",
+        "Timesheet!E9",
+        "Timesheet!E10",
+        "Timesheet!E11",
+        "Timesheet!E12"
+      ],
+      "output_refs": [
+        "Overview!B3",
+        "Overview!C3",
+        "Overview!D3",
+        "Overview!E3",
+        "Overview!F3",
+        "Overview!B9"
+      ],
+      "traps_present": [
+        "volatile TODAY/NOW",
+        "dynamic array SEQUENCE and ANCHORARRAY (best_effort)",
+        "SUMPRODUCT weekday matrix",
+        "ISOWEEKNUM week bucketing"
+      ],
+      "is_hero_demo": false,
+      "audit": {
+        "staticInspectAt": "2026-12-15",
+        "oracleInspectVerifiedAt": null,
+        "oracleInspectStatus": "pending: oracle-modal not deployed at authoring time",
+        "hasMacros": false,
+        "externalLinks": false,
+        "staticFormulaCount": 45,
+        "staticFunctions": [
+          "ANCHORARRAY",
+          "COLUMN",
+          "COUNTA",
+          "DAY",
+          "EOMONTH",
+          "IF",
+          "ISOWEEKNUM",
+          "NOW",
+          "SEQUENCE",
+          "SUM",
+          "SUMIF",
+          "SUMPRODUCT",
+          "TEXT",
+          "TODAY",
+          "UNIQUE",
+          "WEEKDAY"
+        ]
+      },
+      "notes": "The upstream timesheet ships with an empty Hours column (E3:E33), so the pinned inputs are intentionally empty cells; the runner synthesizes input specs for them and marks that in the result notes. Overview rows are keyed to the current ISO week (42 during the buildathon), which is derived from TODAY."
+    },
+    {
+      "id": "easel_fy27_budget",
+      "filename": "easel_fy27_budget.xlsx",
+      "domain": "Annual operating budget",
+      "origin": "external_third_party",
+      "source_url": "https://raw.githubusercontent.com/just-every/run-easel/main/fixtures/fy27-budget.xlsx",
+      "license": "MIT",
+      "attribution": "run-easel project — fixtures/fy27-budget.xlsx (github.com/just-every/run-easel), synthetic Harbour Analytics fixture",
+      "sha256": "750d9f4a63e8ce86e4b4a317abb2463f91ee3a5c651a2df11e01793f442fbece",
+      "input_refs": [
+        "Budget!C4",
+        "Budget!D4",
+        "Budget!E4",
+        "Budget!F4",
+        "Budget!G4",
+        "Budget!H4",
+        "Budget!I4",
+        "Budget!J4",
+        "Budget!K4",
+        "Budget!L4",
+        "Budget!M4",
+        "Budget!N4",
+        "Budget!C5"
+      ],
+      "output_refs": [
+        "Budget!C10",
+        "Budget!D10",
+        "Budget!E10",
+        "Budget!F10",
+        "Budget!G10",
+        "Budget!H10",
+        "Budget!I10",
+        "Budget!J10",
+        "Budget!K10",
+        "Budget!L10",
+        "Budget!M10",
+        "Budget!N10",
+        "Budget!N5"
+      ],
+      "traps_present": [
+        "chained relative series (=C5+250) across 12 months",
+        "monthly SUM totals",
+        "fractional currency values (1200.333)",
+        "sparse input rows"
+      ],
+      "is_hero_demo": false,
+      "audit": {
+        "staticInspectAt": "2026-12-15",
+        "oracleInspectVerifiedAt": null,
+        "oracleInspectStatus": "pending: oracle-modal not deployed at authoring time",
+        "hasMacros": false,
+        "externalLinks": false,
+        "staticFormulaCount": 23,
+        "staticFunctions": [
+          "SUM"
+        ]
+      },
+      "notes": "Subscription revenue row (C4:N4) and the first hosting cost (C5) drive the chained cost series; N5 is the last link in that chain. The workbook is a synthetic fixture published by the run-easel project under MIT."
+    },
+    {
+      "id": "ironcalc_gantt_project_tracker",
+      "filename": "ironcalc_gantt_project_tracker.xlsx",
+      "domain": "Project planning and Gantt tracking",
+      "origin": "external_third_party",
+      "source_url": "https://raw.githubusercontent.com/ironcalc/IronCalc/main/xlsx/tests/templates/gantt_project_tracker.xlsx",
+      "license": "Apache-2.0 OR MIT",
+      "attribution": "IronCalc project — xlsx/tests/templates/gantt_project_tracker.xlsx (github.com/ironcalc/IronCalc)",
+      "sha256": "7ef5929fe212ed4ce2140422703462626d3a2f709cad6ba399d7997ef877e1ab",
+      "input_refs": [
+        "Tasks!F4",
+        "Tasks!F5",
+        "Tasks!F6",
+        "Tasks!F7",
+        "Tasks!F8",
+        "Tasks!H4",
+        "Tasks!H5",
+        "Tasks!H6",
+        "Tasks!H7",
+        "Tasks!H8",
+        "Settings!B5"
+      ],
+      "output_refs": [
+        "Tasks!G4",
+        "Tasks!G5",
+        "Tasks!G6",
+        "Tasks!G7",
+        "Tasks!G8",
+        "Plan!A1"
+      ],
+      "traps_present": [
+        "volatile TODAY/NOW",
+        "MINIFS project start",
+        "date-serial arithmetic across a 120-column timeline",
+        "171 formulas on the Plan sheet"
+      ],
+      "is_hero_demo": false,
+      "audit": {
+        "staticInspectAt": "2026-12-15",
+        "oracleInspectVerifiedAt": null,
+        "oracleInspectStatus": "pending: oracle-modal not deployed at authoring time",
+        "hasMacros": false,
+        "externalLinks": false,
+        "staticFormulaCount": 180,
+        "staticFunctions": [
+          "DAY",
+          "IF",
+          "MINIFS",
+          "NOW",
+          "TODAY"
+        ]
+      },
+      "notes": "Audited substitute used in place of ironcalc_pmt_suite.xlsx after the static pre-audit found the latter to be a unit-test grid without business I/O. Tasks!E4 is TODAY(); the pinned input refs are the editable Days / % Done cells."
+    },
+    {
+      "id": "closedxml_using_tables",
+      "filename": "closedxml_using_tables.xlsx",
+      "domain": "Contacts table with computed age and subtotals",
+      "origin": "external_third_party",
+      "source_url": "https://raw.githubusercontent.com/ClosedXML/ClosedXML/develop/ClosedXML.Tests/Resource/Examples/Tables/UsingTables.xlsx",
+      "license": "MIT",
+      "attribution": "ClosedXML project — ClosedXML.Tests/Resource/Examples/Tables/UsingTables.xlsx (github.com/ClosedXML/ClosedXML)",
+      "sha256": "adcf40d7ea5b7fafd4917855805883c2a32d8db1636be074582b5cf21ea51574",
+      "input_refs": [
+        "'Contacts Table'!B3",
+        "'Contacts Table'!C3",
+        "'Contacts Table'!D3",
+        "'Contacts Table'!E3",
+        "'Contacts Table'!F3",
+        "'Contacts Table'!B4",
+        "'Contacts Table'!C4",
+        "'Contacts Table'!D4",
+        "'Contacts Table'!E4",
+        "'Contacts Table'!F4",
+        "'Contacts Table'!B5",
+        "'Contacts Table'!C5",
+        "'Contacts Table'!D5",
+        "'Contacts Table'!E5",
+        "'Contacts Table'!F5"
+      ],
+      "output_refs": [
+        "'Contacts Table'!G3",
+        "'Contacts Table'!G4",
+        "'Contacts Table'!G5",
+        "'Contacts Table'!F6",
+        "'Contacts Table'!G6"
+      ],
+      "traps_present": [
+        "structured table references (SUBTOTAL, CountA)",
+        "DATE-serial age arithmetic",
+        "SUBTOTAL hidden-row semantics"
+      ],
+      "is_hero_demo": false,
+      "audit": {
+        "staticInspectAt": "2026-12-15",
+        "oracleInspectVerifiedAt": null,
+        "oracleInspectStatus": "pending: oracle-modal not deployed at authoring time",
+        "hasMacros": false,
+        "externalLinks": false,
+        "staticFormulaCount": 6,
+        "staticFunctions": [
+          "CONCATENATE",
+          "DATE",
+          "SUBTOTAL"
+        ]
+      },
+      "notes": "Audited substitute used in place of closedxml_formulas_eval.xlsx (a unit-test grid). This is the weakest business-I/O workbook in the cohort; its contacts data is synthetic. The structured-reference formulas (F6, G6) may be reported as out of scope by the oracle — that outcome must be recorded honestly, not hidden."
+    },
+    {
+      "id": "b2b-print-quote-hero",
+      "filename": "b2b-print-quote-hero.xlsx",
+      "domain": "B2B print quoting",
+      "origin": "authored_in_buildathon",
+      "source_url": "https://github.com/cellproof/cellproof/blob/main/benchmarks/scripts/author-clean-room-workbooks.mjs",
+      "license": "MIT",
+      "attribution": "CellProof buildathon team — clean-room fixture authored 2026-12-15",
+      "sha256": "1ccb89d6ee0ba99c0047b58b84523e5dd7172a853c8f363e7dc22904dbfd0b91",
+      "input_refs": [
+        "Quote!B4",
+        "Quote!B5",
+        "Quote!B6",
+        "Quote!B7",
+        "Quote!B8",
+        "Quote!B9",
+        "Quote!B10",
+        "Quote!B11",
+        "Quote!B12"
+      ],
+      "output_refs": [
+        "Quote!D22",
+        "Quote!D23",
+        "Quote!D24",
+        "Quote!D25",
+        "Quote!D26",
+        "Quote!D27",
+        "Quote!D28",
+        "Quote!D29",
+        "Quote!D31",
+        "Quote!D32",
+        "Quote!D33",
+        "Quote!D34",
+        "Quote!D35",
+        "Quote!D36"
+      ],
+      "traps_present": [
+        "VLOOKUP(...,TRUE) volume tiers return #N/A below the 100-unit minimum",
+        "case-insensitive urgency lookup",
+        "optional handling fee: blank vs 0 changes the status output",
+        "IFERROR catches #DIV/0! on unit margin when quantity is 0",
+        "ROUND half-away-from-zero at .005 and on negative amounts"
+      ],
+      "is_hero_demo": true,
+      "audit": {
+        "staticInspectAt": "2026-12-15",
+        "oracleInspectVerifiedAt": null,
+        "oracleInspectStatus": "pending: oracle-modal not deployed at authoring time",
+        "hasMacros": false,
+        "externalLinks": false,
+        "staticFormulaCount": 41,
+        "staticFunctions": [
+          "IF",
+          "IFERROR",
+          "ISBLANK",
+          "MIN",
+          "ROUND",
+          "SUM",
+          "VLOOKUP"
+        ]
+      },
+      "notes": "Hero workbook: 3 sheets (Quote, Tiered Rates, Tax & Discounts) with 41 formulas, 9 inputs and 14 outputs. All data is synthetic. Designed so single-shot runs into at least the #N/A tier, blank-vs-zero and rounding traps."
+    },
+    {
+      "id": "tiered-sales-commission",
+      "filename": "tiered-sales-commission.xlsx",
+      "domain": "Tiered sales commission",
+      "origin": "authored_in_buildathon",
+      "source_url": "https://github.com/cellproof/cellproof/blob/main/benchmarks/scripts/author-clean-room-workbooks.mjs",
+      "license": "MIT",
+      "attribution": "CellProof buildathon team — clean-room fixture authored 2026-12-15",
+      "sha256": "b2c52cdfbd2c393bf382f8083a4d39a9cd19600741862828e68d9a1b1586236c",
+      "input_refs": [
+        "Commission!B4",
+        "Commission!B5",
+        "Commission!B6",
+        "Commission!B7",
+        "Commission!B8",
+        "Commission!B9"
+      ],
+      "output_refs": [
+        "Commission!B12",
+        "Commission!B13",
+        "Commission!B14",
+        "Commission!B15",
+        "Commission!B16",
+        "Commission!B17",
+        "Commission!B18",
+        "Commission!B19",
+        "Commission!B20",
+        "Commission!B21",
+        "Commission!B22",
+        "Commission!B23",
+        "Commission!B24",
+        "Commission!B25",
+        "Commission!B26"
+      ],
+      "traps_present": [
+        "VLOOKUP(...,TRUE) attainment tiers with exact boundaries",
+        "_xlfn.IFS ladder with an open-ended final branch",
+        "ROUNDUP on commission and accelerator amounts",
+        "INT/MOD quota-unit adjustments",
+        "negative refund clawback floored at zero payout"
+      ],
+      "is_hero_demo": false,
+      "audit": {
+        "staticInspectAt": "2026-12-15",
+        "oracleInspectVerifiedAt": null,
+        "oracleInspectStatus": "pending: oracle-modal not deployed at authoring time",
+        "hasMacros": false,
+        "externalLinks": false,
+        "staticFormulaCount": 16,
+        "staticFunctions": [
+          "AND",
+          "IF",
+          "IFS",
+          "INT",
+          "MAX",
+          "MIN",
+          "MOD",
+          "ROUND",
+          "ROUNDUP",
+          "VLOOKUP"
+        ]
+      },
+      "notes": "IFS is written as _xlfn.IFS so LibreOffice recognizes it (an unprefixed IFS evaluates to #NAME?); this was verified with a local LibreOffice 24.2.7.2 recalc."
+    },
+    {
+      "id": "freight-zone-weight-tariff",
+      "filename": "freight-zone-weight-tariff.xlsx",
+      "domain": "Freight zone and weight tariff",
+      "origin": "authored_in_buildathon",
+      "source_url": "https://github.com/cellproof/cellproof/blob/main/benchmarks/scripts/author-clean-room-workbooks.mjs",
+      "license": "MIT",
+      "attribution": "CellProof buildathon team — clean-room fixture authored 2026-12-15",
+      "sha256": "a6c315851c4bbc1b3d49ab0088de8afd9db30824686bfa247a835ce7334a9f05",
+      "input_refs": [
+        "Shipment!B4",
+        "Shipment!B5",
+        "Shipment!B6",
+        "Shipment!B7",
+        "Shipment!B8",
+        "Shipment!B9",
+        "Shipment!B10",
+        "Shipment!B11"
+      ],
+      "output_refs": [
+        "Shipment!B14",
+        "Shipment!B15",
+        "Shipment!B16",
+        "Shipment!B17",
+        "Shipment!B18",
+        "Shipment!B19",
+        "Shipment!B20",
+        "Shipment!B21",
+        "Shipment!B22",
+        "Shipment!B23",
+        "Shipment!B24",
+        "Shipment!B25"
+      ],
+      "traps_present": [
+        "two-dimensional INDEX + MATCH by zone and weight band",
+        "ROUNDUP volumetric weight before banding",
+        "#N/A when billable weight exceeds the covered bands",
+        "#DIV/0! on cost per kg when billable weight is zero",
+        "boolean remote-area surcharge"
+      ],
+      "is_hero_demo": false,
+      "audit": {
+        "staticInspectAt": "2026-12-15",
+        "oracleInspectVerifiedAt": null,
+        "oracleInspectStatus": "pending: oracle-modal not deployed at authoring time",
+        "hasMacros": false,
+        "externalLinks": false,
+        "staticFormulaCount": 13,
+        "staticFunctions": [
+          "IF",
+          "IFERROR",
+          "INDEX",
+          "ISERROR",
+          "ISNA",
+          "MATCH",
+          "MAX",
+          "ROUND",
+          "ROUNDUP",
+          "VLOOKUP"
+        ]
+      },
+      "notes": "Zone is an enum A–E; billable weight above 50 kg (or an invalid zone when fuzzed) returns #N/A, which must be reproduced exactly."
+    },
+    {
+      "id": "loan-amortization-schedule",
+      "filename": "loan-amortization-schedule.xlsx",
+      "domain": "Loan amortization",
+      "origin": "authored_in_buildathon",
+      "source_url": "https://github.com/cellproof/cellproof/blob/main/benchmarks/scripts/author-clean-room-workbooks.mjs",
+      "license": "MIT",
+      "attribution": "CellProof buildathon team — clean-room fixture authored 2026-12-15",
+      "sha256": "b9a4eef7259897fc19a215fa684b6156fa1430f2be7c909e81d6a778f4edaa08",
+      "input_refs": [
+        "Loan!B4",
+        "Loan!B5",
+        "Loan!B6",
+        "Loan!B7"
+      ],
+      "output_refs": [
+        "Loan!B11",
+        "Loan!B12",
+        "Loan!B13",
+        "Loan!B14",
+        "Loan!B15",
+        "Loan!B16",
+        "Loan!B17",
+        "Loan!B18",
+        "Loan!B19",
+        "Loan!B20",
+        "Loan!B21",
+        "Schedule!F15"
+      ],
+      "traps_present": [
+        "PMT with a 0% annual rate",
+        "ROUND on every schedule row",
+        "IFERROR guarding division by zero",
+        "clamped ending balance and final payment",
+        "12-row amortization chain"
+      ],
+      "is_hero_demo": false,
+      "audit": {
+        "staticInspectAt": "2026-12-15",
+        "oracleInspectVerifiedAt": null,
+        "oracleInspectStatus": "pending: oracle-modal not deployed at authoring time",
+        "hasMacros": false,
+        "externalLinks": false,
+        "staticFormulaCount": 71,
+        "staticFunctions": [
+          "IF",
+          "IFERROR",
+          "MAX",
+          "MIN",
+          "PMT",
+          "ROUND"
+        ]
+      },
+      "notes": "Annual Rate may be exactly 0; PMT must still return principal / term and the schedule must remain consistent. Schedule!F15 is the ending balance after month 12."
+    }
+  ]
+}
