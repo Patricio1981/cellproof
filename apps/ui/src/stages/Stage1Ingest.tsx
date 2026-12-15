@@ -127,94 +127,6 @@ function ConfigPanel(props: Stage1Props & { inspect: InspectResponse; config: St
 
   return (
     <aside className="flex flex-col gap-3 rounded-lg border border-slate-800 bg-slate-900 p-3" aria-label="Run configuration">
-      <section>
-        <h3 className="text-sm font-semibold text-slate-100">
-          Inputs <span className="text-xs font-normal text-slate-400">({enabledInputs} selected)</span>
-        </h3>
-        {config.inputs.length === 0 && <p className="mt-1 text-xs text-slate-500">No input cells were detected.</p>}
-        <ul className="mt-1 space-y-1.5">
-          {config.inputs.map((i) => (
-            <li key={i.id} className="rounded border border-slate-800 p-1.5">
-              <label className="flex items-center gap-2 text-xs text-slate-200">
-                <input type="checkbox" checked={i.enabled} onChange={(e) => setInput(i.id, { enabled: e.target.checked })} />
-                <span className="h-2 w-2 rounded-sm bg-blue-500" aria-hidden />
-                <span className="font-medium">{i.label}</span>
-                <span className="ml-auto font-mono text-slate-400">{i.cellRef}</span>
-              </label>
-              {i.valueType === "number" && i.enabled && (
-                <div className="mt-1 flex items-center gap-2 pl-6 text-xs text-slate-400">
-                  <label className="flex items-center gap-1">
-                    min
-                    <input
-                      type="number"
-                      aria-label={`${i.label} min`}
-                      defaultValue={i.min ?? ""}
-                      onBlur={(e) => setInput(i.id, { min: parseBound(e.target.value) })}
-                      className="w-20 rounded border border-slate-700 bg-slate-950 px-1 py-0.5 text-slate-100"
-                    />
-                  </label>
-                  <label className="flex items-center gap-1">
-                    max
-                    <input
-                      type="number"
-                      aria-label={`${i.label} max`}
-                      defaultValue={i.max ?? ""}
-                      onBlur={(e) => setInput(i.id, { max: parseBound(e.target.value) })}
-                      className="w-20 rounded border border-slate-700 bg-slate-950 px-1 py-0.5 text-slate-100"
-                    />
-                  </label>
-                </div>
-              )}
-              {i.valueType === "enum" && i.enumOptions && (
-                <p className="mt-1 truncate pl-6 text-[11px] text-slate-500">Options: {i.enumOptions.join(", ")}</p>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section>
-        <h3 className="text-sm font-semibold text-slate-100">
-          Outputs <span className="text-xs font-normal text-slate-400">({enabledOutputs} selected)</span>
-        </h3>
-        {config.outputs.length === 0 && <p className="mt-1 text-xs text-slate-500">No output cells were detected.</p>}
-        <ul className="mt-1 space-y-1">
-          {config.outputs.map((o) => (
-            <li key={o.id}>
-              <label className="flex items-center gap-2 rounded border border-slate-800 p-1.5 text-xs text-slate-200">
-                <input type="checkbox" checked={o.enabled} onChange={(e) => setOutput(o.id, e.target.checked)} />
-                <span className="h-2 w-2 rounded-sm bg-emerald-500" aria-hidden />
-                <span className="font-medium">{o.label}</span>
-                <span className="ml-auto font-mono text-slate-400">{o.cellRef}</span>
-              </label>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="space-y-2">
-        <label className="flex items-center justify-between gap-2 text-xs text-slate-300">
-          Tolerance
-          <select
-            value={config.toleranceMode}
-            onChange={(e) => onConfigChange({ ...config, toleranceMode: e.target.value as StudioConfig["toleranceMode"] })}
-            className="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-slate-100"
-          >
-            <option value="standard">Standard 1e-9</option>
-            <option value="finance">Finance 1e-6</option>
-          </select>
-        </label>
-        <label className="flex items-center justify-between gap-2 text-xs text-slate-300">
-          Race vs Single-shot
-          <input
-            type="checkbox"
-            role="switch"
-            checked={config.raceVsSingleShot}
-            onChange={(e) => onConfigChange({ ...config, raceVsSingleShot: e.target.checked })}
-          />
-        </label>
-      </section>
-
       <div className="space-y-2">
         <button
           type="button"
@@ -259,6 +171,98 @@ function ConfigPanel(props: Stage1Props & { inspect: InspectResponse; config: St
           </p>
         )}
       </div>
+
+      <section>
+        <h3 className="text-sm font-semibold text-slate-100">
+          Inputs <span className="text-xs font-normal text-slate-400">({enabledInputs} selected)</span>
+        </h3>
+        {config.inputs.length === 0 && <p className="mt-1 text-xs text-slate-500">No input cells were detected.</p>}
+        <ul className="mt-1 max-h-48 space-y-1.5 overflow-y-auto">
+          {config.inputs.map((i) => (
+            <li key={i.id} className="rounded border border-slate-800 p-1.5">
+              <label className="flex items-center gap-2 text-xs text-slate-200">
+                <input type="checkbox" checked={i.enabled} onChange={(e) => setInput(i.id, { enabled: e.target.checked })} />
+                <span className="h-2 w-2 rounded-sm bg-blue-500" aria-hidden />
+                <span className="font-medium">{i.label}</span>
+                {i.label.trim().toLowerCase() !== i.cellRef.trim().toLowerCase() && (
+                  <span className="ml-auto font-mono text-slate-400">{i.cellRef}</span>
+                )}
+              </label>
+              {i.valueType === "number" && i.enabled && (
+                <div className="mt-1 flex items-center gap-2 pl-6 text-xs text-slate-400">
+                  <label className="flex items-center gap-1">
+                    min
+                    <input
+                      type="number"
+                      aria-label={`${i.label} min`}
+                      defaultValue={i.min ?? ""}
+                      onBlur={(e) => setInput(i.id, { min: parseBound(e.target.value) })}
+                      className="w-20 rounded border border-slate-700 bg-slate-950 px-1 py-0.5 text-slate-100"
+                    />
+                  </label>
+                  <label className="flex items-center gap-1">
+                    max
+                    <input
+                      type="number"
+                      aria-label={`${i.label} max`}
+                      defaultValue={i.max ?? ""}
+                      onBlur={(e) => setInput(i.id, { max: parseBound(e.target.value) })}
+                      className="w-20 rounded border border-slate-700 bg-slate-950 px-1 py-0.5 text-slate-100"
+                    />
+                  </label>
+                </div>
+              )}
+              {i.valueType === "enum" && i.enumOptions && (
+                <p className="mt-1 truncate pl-6 text-[11px] text-slate-500">Options: {i.enumOptions.join(", ")}</p>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <h3 className="text-sm font-semibold text-slate-100">
+          Outputs <span className="text-xs font-normal text-slate-400">({enabledOutputs} selected)</span>
+        </h3>
+        {config.outputs.length === 0 && <p className="mt-1 text-xs text-slate-500">No output cells were detected.</p>}
+        <ul className="mt-1 max-h-48 space-y-1 overflow-y-auto">
+          {config.outputs.map((o) => (
+            <li key={o.id}>
+              <label className="flex items-center gap-2 rounded border border-slate-800 p-1.5 text-xs text-slate-200">
+                <input type="checkbox" checked={o.enabled} onChange={(e) => setOutput(o.id, e.target.checked)} />
+                <span className="h-2 w-2 rounded-sm bg-emerald-500" aria-hidden />
+                <span className="font-medium">{o.label}</span>
+                {o.label.trim().toLowerCase() !== o.cellRef.trim().toLowerCase() && (
+                  <span className="ml-auto font-mono text-slate-400">{o.cellRef}</span>
+                )}
+              </label>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="space-y-2">
+        <label className="flex items-center justify-between gap-2 text-xs text-slate-300">
+          Tolerance
+          <select
+            value={config.toleranceMode}
+            onChange={(e) => onConfigChange({ ...config, toleranceMode: e.target.value as StudioConfig["toleranceMode"] })}
+            className="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-slate-100"
+          >
+            <option value="standard">Standard 1e-9</option>
+            <option value="finance">Finance 1e-6</option>
+          </select>
+        </label>
+        <label className="flex items-center justify-between gap-2 text-xs text-slate-300">
+          Race vs Single-shot
+          <input
+            type="checkbox"
+            role="switch"
+            checked={config.raceVsSingleShot}
+            onChange={(e) => onConfigChange({ ...config, raceVsSingleShot: e.target.checked })}
+          />
+        </label>
+      </section>
     </aside>
   );
 }

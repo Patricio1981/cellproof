@@ -91,9 +91,12 @@ export async function openRunEventStream(
   baseUrl: string,
   streamUrl: string,
   signal?: AbortSignal,
+  lastEventId?: string,
 ): Promise<Response> {
   const url = new URL(streamUrl, baseUrl);
-  const response = await fetch(url, { headers: { accept: "text/event-stream" }, signal });
+  const headers: Record<string, string> = { accept: "text/event-stream" };
+  if (lastEventId !== undefined) headers["last-event-id"] = lastEventId;
+  const response = await fetch(url, { headers, signal });
   if (!response.ok) {
     throw new Error(`GET ${url.pathname} failed (${response.status}): ${await readErrorBody(response)}`);
   }

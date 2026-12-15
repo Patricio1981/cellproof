@@ -152,6 +152,53 @@ describe("resolveRunFields", () => {
     ]);
   });
 
+  it("renames colliding input/output ids deterministically and records a note", () => {
+    const inspect = inspectWith({
+      suggestedInputs: [
+        {
+          id: "total",
+          cellRef: "Sheet1!A1",
+          label: "Quantity",
+          valueType: "number",
+          defaultValue: { kind: "number", value: 1 },
+          allowEmpty: false,
+          allowInvalid: false,
+        },
+      ],
+      suggestedOutputs: [
+        {
+          id: "total_output_Sheet1_B1",
+          cellRef: "Sheet1!C1",
+          label: "Other",
+          valueType: "number",
+          dependencyRefs: ["Sheet1!A1"],
+        },
+        {
+          id: "total",
+          cellRef: "Sheet1!B1",
+          label: "Total",
+          valueType: "number",
+          dependencyRefs: ["Sheet1!A1"],
+        },
+      ],
+    });
+    const entry = {
+      ...entryFixture,
+      input_refs: ["Sheet1!A1"],
+      output_refs: ["Sheet1!C1", "Sheet1!B1"],
+    } as unknown as typeof entryFixture;
+    const fields = resolveRunFields(entry, inspect);
+    expect(fields.inputs[0]?.id).toBe("total");
+    expect(fields.outputs[0]?.id).toBe("total_output_Sheet1_B1");
+    // The deterministic rename collides with an existing output id, so a numeric suffix is appended.
+    expect(fields.outputs[1]?.id).toBe("total_output_Sheet1_B1_2");
+    const allIds = [...fields.inputs.map((i) => i.id), ...fields.outputs.map((o) => o.id)];
+    expect(new Set(allIds).size).toBe(allIds.length);
+    expect(fields.notes).toEqual([
+      "duplicate output id total for Sheet1!B1 was renamed to total_output_Sheet1_B1_2",
+    ]);
+  });
+
   it("throws instead of running with zero inputs", () => {
     const entry = { ...entryFixture, input_refs: [] } as unknown as typeof entryFixture;
     expect(() => resolveRunFields(entry, inspectFixture)).toThrow(/no usable input fields/);

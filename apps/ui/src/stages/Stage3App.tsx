@@ -119,7 +119,9 @@ function InputControl({
     <div className="flex flex-col gap-0.5">
       <label htmlFor={id} className="text-xs text-slate-300">
         {label}
-        {spec?.cellRef && <span className="ml-1 font-mono text-[10px] text-slate-500">{spec.cellRef}</span>}
+        {spec?.cellRef && label.trim().toLowerCase() !== spec.cellRef.trim().toLowerCase() && (
+          <span className="ml-1 font-mono text-[10px] text-slate-500">{spec.cellRef}</span>
+        )}
       </label>
       {control}
     </div>
@@ -150,6 +152,7 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
   const [liveError, setLiveError] = useState<string | null>(null);
   const calcRef = useRef<Calculator | null>(null);
   const seqRef = useRef(0);
+  const lineageRef = useRef<HTMLElement>(null);
 
   // Reset inputs to the workbook defaults whenever a new artifact arrives.
   useEffect(() => {
@@ -159,6 +162,14 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
     setLive(null);
     setSelectedOutputId(null);
   }, [artifact, fieldIds, specsById]);
+
+  // Bring the lineage panel into view when an output is selected.
+  useEffect(() => {
+    if (selectedOutputId === null) return;
+    if (typeof lineageRef.current?.scrollIntoView === "function") {
+      lineageRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [selectedOutputId]);
 
   // Transpile the verified candidate once (sucrase) and dispose on change.
   useEffect(() => {
@@ -271,7 +282,7 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
   const debugTrace = selectedOutputId ? (result?.trace[selectedOutputId] ?? []) : [];
 
   return (
-    <div className="grid min-h-0 gap-3 xl:grid-cols-2">
+    <div className="grid min-h-0 gap-3 lg:grid-cols-2">
       {/* Left: read-only original workbook with deterministic lineage */}
       <div className="flex min-w-0 flex-col gap-2">
         <p className="text-xs text-slate-400">
@@ -293,7 +304,7 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
         </div>
 
         {lineage && selectedCard && (
-          <section className="rounded-lg border border-amber-500/50 bg-slate-900 p-3" aria-label="Why this value?">
+          <section ref={lineageRef} className="rounded-lg border border-amber-500/50 bg-slate-900 p-3" aria-label="Why this value?">
             <h3 className="text-sm font-semibold text-amber-200">Why this value? — {selectedCard.label}</h3>
             <p className="text-[11px] text-slate-400">
               Deterministic lineage from the workbook&apos;s dependency graph · values from{" "}
@@ -395,7 +406,10 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
                   title="Why this value? Click to trace its lineage"
                 >
                   <span className="block text-xs text-slate-400">
-                    {card.label} <span className="font-mono text-[10px] text-slate-500">{card.cellRef}</span>
+                    {card.label}{" "}
+                    {card.label.trim().toLowerCase() !== card.cellRef.trim().toLowerCase() && (
+                      <span className="font-mono text-[10px] text-slate-500">{card.cellRef}</span>
+                    )}
                   </span>
                   <span
                     className={`block font-mono ${card.highlightPrimary ? "text-2xl" : "text-lg"} text-emerald-200`}

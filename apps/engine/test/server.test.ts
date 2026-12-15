@@ -254,6 +254,56 @@ describe("live run end-to-end (fake Nexus + fake oracle, real sandbox)", () => {
   });
 });
 
+function parseSseFrames(text: string): Array<{ id: string | null; event: RunSseEvent }> {
+  const frames: Array<{ id: string | null; event: RunSseEvent }> = [];
+  for (const block of text.split("\n\n")) {
+    const lines = block.split("\n");
+    const idLine = lines.find((l) => l.startsWith("id:"));
+    const dataLines = lines.filter((l) => l.startsWith("data:"));
+    if (dataLines.length === 0) continue;
+    const data = dataLines.map((l) => l.slice(5).trim()).join("\n");
+    frames.push({
+      id: idLine ? idLine.slice(3).trim() : null,
+      event: RunSseEventSchema.parse(JSON.parse(data)),
+    });
+  }
+  return frames;
+}
+
+describe("SSE resume with Last-Event-ID", () => {
+  it("resumes from the next event index without duplicating earlier events", async () => {
+    const oracle = new FakeOracle();
+    const { app } = makeApp({}, { executeRun: undefined, oracle, llmFactory: () => new ScriptedLlm(() => fenced(CORRECT_CODE)) });
+    const started = await startRun(app, "6.6.6.6", "byok");
+    expect(started.status).toBe(202);
+    const { streamUrl } = StartRunResponseSchema.parse(await started.json());
+
+    const frames = parseSseFrames(await (await app.request(streamUrl)).text());
+    expect(frames.length).toBeGreaterThan(2);
+    expect(frames.map((f) => f.id)).toEqual(frames.map((_, i) => String(i)));
+    expect(frames.at(-1)?.event.type).toBe("run_completed");
+
+    const resumed = await app.request(streamUrl, { headers: { "last-event-id": "1" } });
+    expect(resumed.status).toBe(200);
+    const resumedFrames = parseSseFrames(await resumed.text());
+    expect(resumedFrames.map((f) => f.id)).toEqual(frames.slice(2).map((f) => f.id));
+    expect(resumedFrames.map((f) => f.event)).toEqual(frames.slice(2).map((f) => f.event));
+
+    // The `after` query parameter is supported as an alternative.
+    const resumedQuery = await app.request(`${streamUrl}?after=0`);
+    expect(parseSseFrames(await resumedQuery.text()).map((f) => f.event)).toEqual(
+      frames.slice(1).map((f) => f.event),
+    );
+
+    // Resuming past the terminal event returns cleanly instead of hanging.
+    const afterTerminal = await app.request(streamUrl, {
+      headers: { "last-event-id": String(frames.length - 1) },
+    });
+    expect(afterTerminal.status).toBe(200);
+    expect(await afterTerminal.text()).toBe("");
+  });
+});
+
 describe("recorded replay", () => {
   it("404 for unknown demo ids (including path traversal attempts)", async () => {
     const { app } = makeApp();

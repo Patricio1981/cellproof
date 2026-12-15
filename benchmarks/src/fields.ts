@@ -135,6 +135,32 @@ function dedupeByRef<T extends { cellRef: CellRef }>(fields: T[], notes: string[
   return result;
 }
 
+function ensureUniqueIds(
+  inputs: InputFieldSpec[],
+  outputs: OutputFieldSpec[],
+  notes: string[],
+): { inputs: InputFieldSpec[]; outputs: OutputFieldSpec[] } {
+  const seen = new Set<string>();
+  const rename = <T extends InputFieldSpec | OutputFieldSpec>(field: T, kind: "input" | "output"): T => {
+    if (!seen.has(field.id)) {
+      seen.add(field.id);
+      return field;
+    }
+    const originalId = field.id;
+    const base = `${originalId}_${sanitizeId(kind, field.cellRef)}`;
+    let candidate = base;
+    let suffix = 2;
+    while (seen.has(candidate)) candidate = `${base}_${suffix++}`;
+    seen.add(candidate);
+    notes.push(`duplicate ${kind} id ${originalId} for ${field.cellRef} was renamed to ${candidate}`);
+    return { ...field, id: candidate };
+  };
+  return {
+    inputs: inputs.map((field) => rename(field, "input")),
+    outputs: outputs.map((field) => rename(field, "output")),
+  };
+}
+
 export function resolveRunFields(entry: ManifestEntry, inspect: InspectResponse): ResolvedFields {
   const notes: string[] = [];
   const cells = indexCells(inspect);
@@ -170,5 +196,6 @@ export function resolveRunFields(entry: ManifestEntry, inspect: InspectResponse)
   const dedupedOutputs = dedupeByRef(outputs, notes, "output");
   if (dedupedInputs.length === 0) throw new Error(`no usable input fields for ${entry.id}`);
   if (dedupedOutputs.length === 0) throw new Error(`no usable output fields for ${entry.id}`);
-  return { inputs: dedupedInputs, outputs: dedupedOutputs, notes };
+  const unique = ensureUniqueIds(dedupedInputs, dedupedOutputs, notes);
+  return { inputs: unique.inputs, outputs: unique.outputs, notes };
 }

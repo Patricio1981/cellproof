@@ -21,6 +21,14 @@ describe("SseParser", () => {
     expect(messages).toEqual([{ event: undefined, data: "line1\nline2" }]);
   });
 
+  it("parses id fields and omits id when absent", () => {
+    const parser = new SseParser();
+    expect(parser.push("id: 7\nevent: run_completed\ndata: {\"type\":\"run_completed\"}\n\n")).toEqual([
+      { id: "7", event: "run_completed", data: '{"type":"run_completed"}' },
+    ]);
+    expect(parser.push("data: plain\n\n")).toEqual([{ event: undefined, data: "plain" }]);
+  });
+
   it("flushes a trailing block without a blank line", () => {
     const parser = new SseParser();
     expect(parser.push("data: tail")).toEqual([]);

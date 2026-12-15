@@ -6,6 +6,7 @@
  * Multi-line `data:` fields are joined with newlines per the SSE spec.
  */
 export interface SseMessage {
+  id?: string;
   event: string | undefined;
   data: string;
 }
@@ -40,6 +41,7 @@ export class SseParser {
 
 function parseBlock(block: string): SseMessage | undefined {
   if (!block.trim()) return undefined;
+  let id: string | undefined;
   let event: string | undefined;
   const data: string[] = [];
   for (const rawLine of block.split("\n")) {
@@ -48,11 +50,12 @@ function parseBlock(block: string): SseMessage | undefined {
     const field = colon === -1 ? rawLine : rawLine.slice(0, colon);
     let value = colon === -1 ? "" : rawLine.slice(colon + 1);
     if (value.startsWith(" ")) value = value.slice(1);
-    if (field === "event") event = value;
+    if (field === "id") id = value;
+    else if (field === "event") event = value;
     else if (field === "data") data.push(value);
   }
   if (data.length === 0) return undefined;
-  return { event, data: data.join("\n") };
+  return { ...(id !== undefined ? { id } : {}), event, data: data.join("\n") };
 }
 
 /** Read an SSE `Response` body to completion, invoking `onMessage` per event. */

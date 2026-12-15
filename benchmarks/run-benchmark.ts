@@ -313,28 +313,46 @@ async function runOne(
       },
       { apiKey, signal: controller.signal },
     );
-    const response = await openRunEventStream(options.engineUrl, started.streamUrl, controller.signal);
+    const MAX_STREAM_RECONNECTS = 5;
+    const STREAM_RECONNECT_BACKOFF_MS = 2_000;
     let sawTerminalEvent = false;
-    try {
-      await consumeSse(
-        response,
-        (message) => {
-          const event = parseRunEvent(message.data, capture.contractDrift);
-          if (!event) return;
-          recordRunEvent(capture, event, Date.now());
-          if (event.type === "run_completed" || event.type === "run_error") {
-            sawTerminalEvent = true;
-            controller.abort();
-          }
-        },
-        controller.signal,
-      );
-    } catch (error) {
-      if (!controller.signal.aborted) capture.streamError = String(error);
+    let lastEventId: string | undefined;
+    let streamError: unknown = null;
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        const response = await openRunEventStream(options.engineUrl, started.streamUrl, controller.signal, lastEventId);
+        await consumeSse(
+          response,
+          (message) => {
+            if (message.id !== undefined) lastEventId = message.id;
+            const event = parseRunEvent(message.data, capture.contractDrift);
+            if (!event) return;
+            recordRunEvent(capture, event, Date.now());
+            if (event.type === "run_completed" || event.type === "run_error") {
+              sawTerminalEvent = true;
+              controller.abort();
+            }
+          },
+          controller.signal,
+        );
+        streamError = null;
+      } catch (error) {
+        if (!controller.signal.aborted) streamError = error;
+      }
+      if (sawTerminalEvent || timedOut || controller.signal.aborted) break;
+      // A stream error or EOF before a terminal event may be a transient drop:
+      // reconnect with Last-Event-ID so already-processed events are not replayed.
+      if (attempt >= MAX_STREAM_RECONNECTS) break;
+      await new Promise((resolveBackoff) => setTimeout(resolveBackoff, STREAM_RECONNECT_BACKOFF_MS));
+      if (controller.signal.aborted) break;
     }
     if (timedOut) capture.streamError = `run timed out after ${options.timeoutMs} ms`;
     else if (controller.signal.aborted && !sawTerminalEvent) {
       capture.streamError = "event stream aborted before a terminal run event";
+    } else if (!sawTerminalEvent) {
+      capture.streamError = streamError
+        ? String(streamError)
+        : "event stream ended before a terminal run event";
     }
   } catch (error) {
     capture.streamError = timedOut

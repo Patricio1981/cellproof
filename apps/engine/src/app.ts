@@ -96,6 +96,11 @@ function streamRun(c: Context, run: RunRecord, runs: RunStore) {
   c.header("X-Accel-Buffering", "no");
   c.header("Cache-Control", "no-cache, no-transform");
   c.header("X-CellProof-Run-Id", run.runId);
+  const lastEventIdHeader = c.req.header("last-event-id") ?? c.req.query("after");
+  const startIdx =
+    lastEventIdHeader !== undefined && /^\d+$/.test(lastEventIdHeader.trim())
+      ? Number(lastEventIdHeader.trim()) + 1
+      : 0;
   return streamSSE(c, async (stream) => {
     const queue: RunSseEvent[] = [];
     let wake: (() => void) | null = null;
@@ -110,11 +115,15 @@ function streamRun(c: Context, run: RunRecord, runs: RunStore) {
       aborted = true;
       wake?.();
     });
-    let id = 0;
+    let id = startIdx;
     const write = (e: RunSseEvent) => stream.writeSSE({ id: String(id++), data: JSON.stringify(e) });
     const terminal = (e: RunSseEvent) => e.type === "run_completed" || e.type === "run_error";
     try {
-      for (const e of history) {
+      // A reconnecting client that already consumed past the terminal event
+      // has nothing left to receive; return instead of waiting forever.
+      const terminalIdx = history.findIndex(terminal);
+      if (terminalIdx !== -1 && startIdx > terminalIdx) return;
+      for (const e of history.slice(startIdx)) {
         await write(e);
         if (terminal(e)) return;
       }
@@ -126,7 +135,7 @@ function streamRun(c: Context, run: RunRecord, runs: RunStore) {
           continue;
         }
         const timedOut = await new Promise<boolean>((resolveWait) => {
-          const timer = setTimeout(() => resolveWait(true), 15_000);
+          const timer = setTimeout(() => resolveWait(true), 10_000);
           wake = () => {
             clearTimeout(timer);
             resolveWait(false);
@@ -179,7 +188,7 @@ export function createApp(deps: AppDeps): EngineApp {
     "/api/*",
     cors({
       origin: config.corsOrigin,
-      allowHeaders: ["Content-Type", BYOK_HEADER],
+      allowHeaders: ["Content-Type", BYOK_HEADER, "Last-Event-ID"],
       exposeHeaders: ["Content-Disposition", "X-CellProof-Run-Id", "Retry-After"],
       allowMethods: ["GET", "POST", "OPTIONS"],
     }),
