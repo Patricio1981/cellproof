@@ -1,0 +1,5 @@
+openpyxl
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic
