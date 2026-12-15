@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/.vite
+**/coverage
+.git
+**/.env
+**/.env.*
+!**/.env.example
+**/*.log
+**/__pycache__
+**/.venv
+services/
+.fly/
+.modal/

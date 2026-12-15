@@ -1,0 +1,28 @@
+{
+  "name": "@cellproof/engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CellProof nexus-swarm-engine: Nexus Auto speculative tournament, hermetic sandbox, LibreOffice oracle orchestration, SSE API and ZIP exporter.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/server.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-assets.mjs",
+    "start": "node dist/server.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@cellproof/contracts": "workspace:*",
+    "@hono/node-server": "^2.1.11",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "hono": "^5.0.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}
