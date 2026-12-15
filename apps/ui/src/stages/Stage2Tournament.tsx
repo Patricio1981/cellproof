@@ -1,0 +1,376 @@
+import { useState } from "react";
+import { DivergenceTable } from "../components/DivergenceTable";
+import { formatInt, formatMs, oracleLabel } from "../lib/cells";
+import {
+  callsForNode,
+  heldOutDivergentCases,
+  servedModelLabel,
+  trainDivergentCases,
+  type RunState,
+  type TreeNode,
+} from "../lib/runState";
+
+const STRATEGY_LABELS: Record<TreeNode["strategy"], string> = {
+  cell_faithful: "Cell-faithful",
+  semantic_clean: "Semantic clean",
+  excel_defensive: "Excel-defensive",
+  single_shot_baseline: "Single-shot baseline",
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  verified: "Verified",
+  failed: "Failed",
+  overfit_held_out: "Overfit (held-out)",
+  sandbox_error: "Sandbox error",
+};
+
+export interface Stage2Props {
+  run: RunState;
+  onOpenApp: () => void;
+}
+
+function NodeCard({
+  node,
+  isWinner,
+  isBest,
+  selected,
+  onSelect,
+}: {
+  node: TreeNode;
+  isWinner: boolean;
+  isBest: boolean;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const ev = node.evaluation;
+  const pruned = node.prunedReason !== null;
+  let border = "border-slate-700";
+  if (isWinner) border = "border-emerald-500 border-2 shadow-[0_0_0_3px_rgba(16,185,129,0.15)]";
+  else if (ev?.status === "overfit_held_out" || ev?.status === "sandbox_error") border = "border-rose-700";
+  if (selected) border += " ring-2 ring-sky-400";
+
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      data-testid={`node-${node.nodeId}`}
+      data-pruned={pruned ? "true" : undefined}
+      data-winner={isWinner ? "true" : undefined}
+      className={`flex w-56 shrink-0 flex-col gap-1 rounded-lg border bg-slate-900 p-2 text-left transition ${border} ${
+        pruned ? "opacity-50 hover:opacity-80" : ""
+      }`}
+    >
+      <div className="flex items-center justify-between gap-1">
+        <span className="text-xs font-semibold text-slate-100">{STRATEGY_LABELS[node.strategy]}</span>
+        <span className="font-mono text-[10px] text-slate-500">{node.nodeId}</span>
+      </div>
+      {!ev && <span className="text-xs text-sky-300">Generating & evaluating…</span>}
+      {ev && (
+        <>
+          <span className="text-xs text-slate-300">
+            {ev.passedCases}/{ev.totalCases} cases passed
+          </span>
+          <span className={`text-xs ${isWinner ? "font-semibold text-emerald-300" : "text-slate-400"}`}>
+            {trainDivergentCases(ev)} train + {heldOutDivergentCases(ev)} held-out divergences
+          </span>
+          <span className="flex items-center gap-1 text-[10px]">
+            <span
+              className={`rounded px-1 ${
+                ev.status === "verified" ? "bg-emerald-700 text-white" : "bg-slate-800 text-slate-300"
+              }`}
+            >
+              {STATUS_LABELS[ev.status] ?? ev.status}
+            </span>
+            {pruned && <span className="rounded bg-slate-800 px-1 text-slate-400">Pruned</span>}
+            {isBest && !isWinner && <span className="rounded bg-slate-800 px-1 text-amber-300">Best candidate</span>}
+            {ev.runtimeErrorsCount > 0 && (
+              <span className="rounded bg-rose-900 px-1 text-rose-200">{ev.runtimeErrorsCount} runtime errors</span>
+            )}
+          </span>
+          {ev.headlineCounterexample && !isWinner && (
+            <span
+              className="block truncate whitespace-nowrap rounded border border-rose-500/40 bg-rose-500/10 px-1.5 py-0.5 font-mono text-[11px] text-rose-200"
+              title={ev.headlineCounterexample}
+              data-testid="counterexample-chip"
+            >
+              {ev.headlineCounterexample}
+            </span>
+          )}
+        </>
+      )}
+      {!ev && pruned && <span className="truncate text-[11px] text-slate-400">{node.prunedReason}</span>}
+    </button>
+  );
+}
+
+function RaceCard({ run }: { run: RunState }) {
+  const tournamentNodes = run.nodeOrder.map((id) => run.nodes[id]).filter((n): n is TreeNode => !!n && n.track === "tournament");
+  const singleNode = run.nodeOrder.map((id) => run.nodes[id]).find((n) => n?.track === "single_shot");
+  const ss = run.completed?.singleShotResult;
+  const winnerId = run.completed?.winningNodeId ?? run.completed?.bestCandidateNodeId ?? null;
+  const evaluated = tournamentNodes.filter((n) => n.evaluation);
+  const leader =
+    (winnerId ? run.nodes[winnerId] : undefined) ??
+    evaluated.sort((a, b) => (b.evaluation?.passedCases ?? 0) - (a.evaluation?.passedCases ?? 0))[0];
+  const elapsed =
+    run.clientStartedAtMs !== null && run.clientCompletedAtMs !== null
+      ? run.clientCompletedAtMs - run.clientStartedAtMs
+      : null;
+
+  const ssPassed = ss?.passedCases ?? singleNode?.evaluation?.passedCases;
+  const ssTotal = ss?.totalCases ?? singleNode?.evaluation?.totalCases;
+  const ssDiv = ss?.divergencesCount ?? singleNode?.evaluation?.divergencesCount;
+  const ssVerified =
+    singleNode?.evaluation?.status === "verified" ||
+    (ss ? ss.divergencesCount === 0 && ss.passedCases === ss.totalCases : false);
+
+  return (
+    <section className="grid grid-cols-2 gap-3 rounded-lg border border-slate-800 bg-slate-900 p-3" aria-label="Tournament vs Single-shot">
+      <div>
+        <h3 className="text-sm font-semibold text-slate-100">Tournament</h3>
+        <p className="text-xs text-slate-300">
+          Cases passed: {leader?.evaluation ? `${leader.evaluation.passedCases}/${leader.evaluation.totalCases}` : "—"}
+        </p>
+        <p className="text-xs text-slate-300">Divergences: {leader?.evaluation ? leader.evaluation.divergencesCount : "—"}</p>
+        <p className="text-xs text-slate-300">
+          Time:{" "}
+          {run.isRecordedReplay
+            ? "N/A (recorded replay playback)"
+            : elapsed !== null
+              ? `${formatMs(elapsed)} (client-measured)`
+              : "running…"}
+        </p>
+        <p className="text-xs text-slate-400">Branches spawned: {tournamentNodes.length}</p>
+      </div>
+      <div>
+        <h3 className="text-sm font-semibold text-slate-100">Single-shot</h3>
+        <p className="text-xs text-slate-300">Cases passed: {ssPassed !== undefined ? `${ssPassed}/${ssTotal}` : "—"}</p>
+        <p className="text-xs text-slate-300">Divergences: {ssDiv ?? "—"}</p>
+        <p className="text-xs text-slate-300">Time: {ss ? formatMs(ss.latencyMs) : "running…"}</p>
+        <p className="text-xs text-slate-400">
+          {ss ? `Model: ${servedModelLabel(ss.servedModel)}` : ""} {ss ? (ssVerified ? "· 0 divergences" : "· Not verified") : ""}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function Inspector({ run, node, onClose }: { run: RunState; node: TreeNode; onClose: () => void }) {
+  const ev = node.evaluation;
+  const calls = callsForNode(run.calls, node.nodeId);
+  const completed = run.completed;
+  const code =
+    completed?.artifact &&
+    (completed.winningNodeId === node.nodeId || (!completed.winningNodeId && completed.bestCandidateNodeId === node.nodeId))
+      ? completed.artifact.codeTs
+      : null;
+  const oracleName = oracleLabel(run.oracle?.oracleVersion);
+
+  return (
+    <aside
+      className="flex max-h-[80vh] w-full flex-col gap-3 overflow-y-auto rounded-lg border border-slate-700 bg-slate-900 p-3 lg:w-[460px]"
+      aria-label="Node inspector"
+    >
+      <div className="flex items-start justify-between">
+        <div>
+          <h3 className="text-sm font-semibold text-slate-100">{STRATEGY_LABELS[node.strategy]}</h3>
+          <p className="font-mono text-[11px] text-slate-400">
+            {node.nodeId} · round {node.round} · {node.track === "single_shot" ? "single-shot track" : "tournament"}
+            {node.parentNodeId ? ` · repaired from ${node.parentNodeId}` : ""}
+          </p>
+        </div>
+        <button type="button" onClick={onClose} className="text-xs text-slate-400 hover:text-white" aria-label="Close inspector">
+          Close
+        </button>
+      </div>
+
+      <div className="text-xs text-slate-300">
+        <p className="text-[10px] uppercase tracking-wider text-slate-400">Nexus calls</p>
+        {calls.length === 0 ? (
+          <p className="text-slate-500">No telemetry call is linked to this node in the event stream.</p>
+        ) : (
+          <table className="mt-1 w-full text-left font-mono">
+            <thead className="text-slate-400">
+              <tr>
+                <th className="font-normal">Served model</th>
+                <th className="font-normal">TTFT (ms)</th>
+                <th className="font-normal">Decode tok/s</th>
+                <th className="font-normal">Latency</th>
+              </tr>
+            </thead>
+            <tbody>
+              {calls.map((c) => (
+                <tr key={c.callId}>
+                  <td>{servedModelLabel(c.servedModel)}</td>
+                  <td>{c.ttftMs === null ? "N/A" : Math.round(c.ttftMs)}</td>
+                  <td>{c.decodeTokPerSec === null ? "N/A" : c.decodeTokPerSec.toFixed(1)}</td>
+                  <td>{formatMs(c.latencyMs)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {ev && (
+        <div className="grid grid-cols-2 gap-1 text-xs text-slate-300">
+          <span>
+            Train: {ev.trainPassedCases}/{ev.trainTotalCases} passed
+          </span>
+          <span>
+            Held-out: {ev.heldOutPassedCases}/{ev.heldOutTotalCases} passed
+          </span>
+          <span>Divergences: {ev.divergencesCount}</span>
+          <span>Sandbox: {formatMs(ev.sandboxLatencyMs)}</span>
+        </div>
+      )}
+      {node.prunedReason && <p className="text-xs text-slate-400">Pruned: {node.prunedReason}</p>}
+
+      {ev && ev.sampleDivergences.length > 0 && (
+        <DivergenceTable
+          divergences={ev.sampleDivergences}
+          oracleName={oracleName}
+          caption="Sample divergences (train cases only — held-out cases are never shown to repair prompts)"
+        />
+      )}
+
+      <div>
+        <p className="text-[10px] uppercase tracking-wider text-slate-400">Generated TypeScript</p>
+        {code ? (
+          <pre className="mt-1 max-h-80 overflow-auto rounded bg-slate-950 p-2 font-mono text-[11px] text-slate-200">{code}</pre>
+        ) : (
+          <p className="text-xs text-slate-500">
+            {completed ? "Code is only included in the run result for the final candidate." : "Code is available once the run completes."}
+          </p>
+        )}
+      </div>
+    </aside>
+  );
+}
+
+export function Stage2Tournament({ run, onOpenApp }: Stage2Props) {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  if (run.phase === "idle") {
+    return (
+      <div className="rounded-lg border border-slate-800 bg-slate-900 p-8 text-center text-sm text-slate-400">
+        No tournament yet. Confirm your inputs and outputs in Stage 1, then run the speculative tournament.
+      </div>
+    );
+  }
+
+  const completed = run.completed;
+  const winnerId = completed?.status === "verified" ? completed.winningNodeId : null;
+  const bestId = completed?.bestCandidateNodeId ?? null;
+  const tournamentNodes = run.nodeOrder
+    .map((id) => run.nodes[id])
+    .filter((n): n is TreeNode => !!n && n.track === "tournament");
+  const rounds: Array<0 | 1 | 2> = [0, 1, 2];
+  const selected = selectedId ? run.nodes[selectedId] : undefined;
+  const oracleName = oracleLabel(run.oracle?.oracleVersion ?? completed?.certificate.oracleVersion);
+  const bestNode = bestId ? run.nodes[bestId] : undefined;
+
+  return (
+    <div className="flex flex-col gap-3">
+      {completed?.status === "unverified" && (
+        <section role="alert" className="rounded-lg border-2 border-rose-600 bg-rose-950/60 p-3" data-testid="unverified-banner">
+          <h2 className="text-base font-bold text-rose-100">No verified implementation found</h2>
+          <p className="mt-1 text-sm text-rose-200">{completed.certificate.honestStatement}</p>
+          <p className="mt-1 text-xs text-rose-300">
+            No candidate reached 0 train + 0 held-out divergences against {oracleName}. Nothing is shipped as verified.
+          </p>
+          {bestNode?.evaluation && (
+            <div className="mt-2">
+              <p className="mb-1 text-xs text-rose-200">
+                Best candidate ({STRATEGY_LABELS[bestNode.strategy]}, {bestNode.nodeId}): {trainDivergentCases(bestNode.evaluation)} train +{" "}
+                {heldOutDivergentCases(bestNode.evaluation)} held-out divergences
+              </p>
+              <DivergenceTable divergences={bestNode.evaluation.sampleDivergences} oracleName={oracleName} />
+            </div>
+          )}
+        </section>
+      )}
+
+      {run.error && (
+        <section role="alert" className="rounded-lg border border-rose-700 bg-rose-950/50 p-3 text-sm text-rose-200">
+          Run error: {run.error.message}
+          {run.error.recoverable ? " (recoverable)" : ""}
+        </section>
+      )}
+
+      {completed?.status === "verified" && (
+        <section className="flex items-center justify-between rounded-lg border border-emerald-600 bg-emerald-950/40 p-3">
+          <p className="text-sm text-emerald-100">{completed.certificate.honestStatement}</p>
+          <button
+            type="button"
+            onClick={onOpenApp}
+            className="rounded bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-500"
+          >
+            Open Verified App
+          </button>
+        </section>
+      )}
+
+      {run.raceVsSingleShot && <RaceCard run={run} />}
+
+      <div className="flex flex-col gap-3 lg:flex-row">
+        <div className="flex min-w-0 flex-1 flex-col gap-3" aria-label="Tournament tree">
+          <div className="self-start rounded-lg border border-sky-700 bg-sky-950/40 p-2">
+            <p className="text-sm font-semibold text-sky-100" data-testid="root-oracle">
+              {run.oracle
+                ? `Root Oracle (${run.oracle.trainCases} train + ${run.oracle.heldOutCases} held-out cases)`
+                : "Root Oracle (generating cases…)"}
+            </p>
+            {run.oracle && (
+              <p className="text-[11px] text-sky-300">
+                {oracleName} · {run.oracle.oracleEngineUsed} · {formatMs(run.oracle.oracleLatencyMs)} · seed{" "}
+                {run.seed ?? "N/A"}
+              </p>
+            )}
+          </div>
+
+          {rounds.map((round) => {
+            const nodes = tournamentNodes.filter((n) => n.round === round);
+            if (nodes.length === 0) return null;
+            return (
+              <div key={round} className="border-l-2 border-slate-700 pl-3">
+                <p className="mb-1 text-[10px] uppercase tracking-wider text-slate-400">
+                  {round === 0 ? "Round 0 — parallel generation" : `Round ${round} — counterexample repair`}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {nodes.map((n) => (
+                    <NodeCard
+                      key={n.nodeId}
+                      node={n}
+                      isWinner={n.nodeId === winnerId}
+                      isBest={completed?.status === "unverified" && n.nodeId === bestId}
+                      selected={n.nodeId === selectedId}
+                      onSelect={() => setSelectedId(n.nodeId)}
+                    />
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+
+          {run.phase === "running" && (
+            <p className="text-xs text-sky-300">
+              Streaming live events… {formatInt(run.calls.length)} Nexus calls so far.
+            </p>
+          )}
+          {run.schemaWarnings.length > 0 && (
+            <details className="text-[11px] text-amber-300">
+              <summary>{run.schemaWarnings.length} event(s) did not match the frozen contract schema</summary>
+              <ul className="list-disc pl-5">
+                {run.schemaWarnings.slice(0, 20).map((w, i) => (
+                  <li key={i}>{w}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+        {selected && <Inspector run={run} node={selected} onClose={() => setSelectedId(null)} />}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,210 @@
+import { useCallback, useReducer, useRef, useState } from "react";
+import type { InspectResponse } from "@cellproof/contracts";
+import * as defaultApi from "./lib/api";
+import { ApiError } from "./lib/api";
+import type { DecodedEvent } from "./lib/sse";
+import { hudStatus, initialRunState, runReducer } from "./lib/runState";
+import { buildStartRunRequest, configFromInspect, type StudioConfig } from "./lib/studioConfig";
+import { Hud } from "./components/Hud";
+import { Stage1Ingest } from "./stages/Stage1Ingest";
+import { Stage2Tournament } from "./stages/Stage2Tournament";
+import { Stage3App } from "./stages/Stage3App";
+import { Stage4Benchmark } from "./stages/Stage4Benchmark";
+
+export type StudioApi = Pick<
+  typeof defaultApi,
+  | "inspectDemoWorkbook"
+  | "inspectWorkbookFile"
+  | "startRun"
+  | "streamRunEvents"
+  | "streamReplay"
+  | "verifyLive"
+  | "exportUrl"
+  | "fetchBenchmarks"
+>;
+
+type Stage = 1 | 2 | 3 | 4;
+
+const STAGES: Array<{ id: Stage; label: string }> = [
+  { id: 1, label: "1 · Ingest & Confirm" },
+  { id: 2, label: "2 · Speculative Tournament" },
+  { id: 3, label: "3 · Verified App & Lineage" },
+  { id: 4, label: "4 · Benchmark" },
+];
+
+const KEY_STORAGE = "cellproof.byok";
+
+function readStoredKey(): string | null {
+  try {
+    return sessionStorage.getItem(KEY_STORAGE);
+  } catch {
+    return null;
+  }
+}
+
+export function App({ api = defaultApi }: { api?: StudioApi }) {
+  const [stage, setStage] = useState<Stage>(1);
+  const [apiKey, setApiKeyState] = useState<string | null>(readStoredKey);
+  const [inspect, setInspect] = useState<InspectResponse | null>(null);
+  const [loadedDemoId, setLoadedDemoId] = useState<string | null>(null);
+  const [inspecting, setInspecting] = useState(false);
+  const [inspectError, setInspectError] = useState<string | null>(null);
+  const [config, setConfig] = useState<StudioConfig | null>(null);
+  const [run, dispatch] = useReducer(runReducer, initialRunState);
+  const [runBusy, setRunBusy] = useState(false);
+  const [runError, setRunError] = useState<string | null>(null);
+  const [quotaExhausted, setQuotaExhausted] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const setApiKey = (key: string | null) => {
+    setApiKeyState(key);
+    try {
+      if (key) sessionStorage.setItem(KEY_STORAGE, key);
+      else sessionStorage.removeItem(KEY_STORAGE);
+    } catch {
+      /* storage unavailable */
+    }
+    if (key) setQuotaExhausted(false);
+  };
+
+  const handleInspect = async (load: () => Promise<InspectResponse>, demoId: string | null) => {
+    setInspecting(true);
+    setInspectError(null);
+    try {
+      const res = await load();
+      setInspect(res);
+      setConfig(configFromInspect(res));
+      setLoadedDemoId(demoId);
+      abortRef.current?.abort();
+      dispatch({ type: "reset" });
+    } catch (err) {
+      setInspectError(`Could not inspect the workbook: ${(err as Error).message}`);
+    } finally {
+      setInspecting(false);
+    }
+  };
+
+  const consume = async (
+    stream: (onEvent: (e: DecodedEvent) => void, signal: AbortSignal) => Promise<void>,
+    ctrl: AbortController,
+  ) => {
+    let terminal = false;
+    try {
+      await stream((decoded) => {
+        if (decoded.event.type === "run_completed" || decoded.event.type === "run_error") terminal = true;
+        dispatch({ type: "event", event: decoded.event, schemaWarning: decoded.schemaWarning });
+      }, ctrl.signal);
+      if (!terminal && !ctrl.signal.aborted) {
+        dispatch({ type: "client_error", message: "The event stream ended before the run completed.", recoverable: true });
+      }
+    } catch (err) {
+      if (ctrl.signal.aborted) return;
+      dispatch({ type: "client_error", message: (err as Error).message, recoverable: true });
+    }
+  };
+
+  const startLiveRun = async () => {
+    if (!inspect || !config) return;
+    abortRef.current?.abort();
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    setRunBusy(true);
+    setRunError(null);
+    let started;
+    try {
+      started = await api.startRun(buildStartRunRequest(inspect.workbookHash, config), apiKey, ctrl.signal);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 429) setQuotaExhausted(true);
+      setRunError((err as Error).message);
+      setRunBusy(false);
+      return;
+    }
+    setRunBusy(false);
+    dispatch({ type: "connecting", isRecordedReplay: false, raceVsSingleShot: config.raceVsSingleShot });
+    setStage(2);
+    await consume((onEvent, signal) => api.streamRunEvents(started, onEvent, signal), ctrl);
+  };
+
+  const startReplay = async () => {
+    if (!loadedDemoId) return;
+    abortRef.current?.abort();
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    setRunError(null);
+    dispatch({ type: "connecting", isRecordedReplay: true, raceVsSingleShot: config?.raceVsSingleShot ?? false });
+    setStage(2);
+    await consume((onEvent, signal) => api.streamReplay(loadedDemoId, onEvent, signal), ctrl);
+  };
+
+  const fetchReport = useCallback((signal?: AbortSignal) => api.fetchBenchmarks(signal), [api]);
+
+  const status = hudStatus(run);
+
+  return (
+    <div className="flex min-h-full flex-col">
+      <Hud
+        status={status}
+        isRecordedReplay={run.isRecordedReplay}
+        calls={run.calls}
+        cumulative={run.cumulative}
+        apiKey={apiKey}
+        onApiKeyChange={setApiKey}
+        onOpenBenchmark={() => setStage(4)}
+      />
+
+      <nav className="flex gap-1 border-b border-slate-800 bg-slate-950 px-4 pt-2" role="tablist" aria-label="Stages">
+        {STAGES.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            role="tab"
+            aria-selected={stage === s.id}
+            onClick={() => setStage(s.id)}
+            className={`rounded-t px-3 py-1.5 text-sm ${
+              stage === s.id ? "bg-slate-800 text-white" : "text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            {s.label}
+          </button>
+        ))}
+      </nav>
+
+      <main className="flex-1 p-4">
+        {stage === 1 && (
+          <Stage1Ingest
+            inspect={inspect}
+            loadedDemoId={loadedDemoId}
+            inspecting={inspecting}
+            inspectError={inspectError}
+            config={config}
+            onConfigChange={setConfig}
+            onLoadDemo={(id) => handleInspect(() => api.inspectDemoWorkbook(id), id)}
+            onUpload={(file) => handleInspect(() => api.inspectWorkbookFile(file), null)}
+            onRun={startLiveRun}
+            onReplay={startReplay}
+            runBusy={runBusy}
+            runError={runError}
+            quotaExhausted={quotaExhausted}
+            hasApiKey={!!apiKey}
+          />
+        )}
+        {stage === 2 && <Stage2Tournament run={run} onOpenApp={() => setStage(3)} />}
+        {stage === 3 && (
+          <Stage3App
+            inspect={inspect}
+            config={config}
+            run={run}
+            exportHref={run.completed?.runId ? api.exportUrl(run.completed.runId) : null}
+            verifyLive={(runId, inputs) => api.verifyLive(runId, inputs)}
+          />
+        )}
+        {stage === 4 && <Stage4Benchmark fetchReport={fetchReport} />}
+      </main>
+
+      <footer className="border-t border-slate-800 px-4 py-2 text-[11px] text-slate-500">
+        CellProof · equivalence is always stated against LibreOffice Calc as the oracle · telemetry values are shown
+        exactly as reported by Fireworks Nexus (N/A when not reported).
+      </footer>
+    </div>
+  );
+}
