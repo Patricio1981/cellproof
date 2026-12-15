@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T16:01:36.300Z",
+  "generatedAt": "2026-12-15T19:26:59.973Z",
   "nexusEndpoint": "https://api.fireworks.ai/inference/v1/chat/completions",
   "results": [
     {
@@ -90,37 +90,41 @@
       "domain": "Weekly timesheet and month overview",
       "license": "Apache-2.0 OR MIT",
       "origin": "external_third_party",
-      "casesExecuted": 108,
+      "casesExecuted": 106,
       "formulaCoverage": {
         "whitelistedCount": 5,
         "bestEffortCount": 10,
         "volatileCount": 2
       },
       "singleShot": {
-        "verified": false,
-        "passedCases": 0,
+        "verified": true,
+        "passedCases": 106,
         "residualDivergences": 0,
-        "timeToFinishMs": 0,
-        "totalTokens": null,
-        "turns": 0,
-        "servedModelsHistogram": {}
-      },
-      "tournament": {
-        "verified": false,
-        "passedCases": 0,
-        "residualDivergences": 0,
-        "timeToVerifiedMs": 0,
-        "oracleLatencyMs": 18087.833,
-        "nexusLatencyMs": 23328.208662999998,
-        "totalTokens": 5713,
+        "timeToFinishMs": 60208,
+        "totalTokens": 6340,
         "turns": 1,
-        "candidatesSpawned": 6,
-        "candidatesRepaired": 0,
         "servedModelsHistogram": {
           "glm-5p3": 1
         }
       },
-      "failureNotes": "input ref Timesheet!C3 is not present in the workbook; using an empty number input | input ref Timesheet!C4 is not present in the workbook; using an empty number input | input ref Timesheet!C5 is not present in the workbook; using an empty number input | input ref Timesheet!C6 is not present in the workbook; using an empty number input | input ref Timesheet!E3 is not present in the workbook; using an empty number input | input ref Timesheet!E4 is not present in the workbook; using an empty number input | input ref Timesheet!E5 is not present in the workbook; using an empty number input | input ref Timesheet!E6 is not present in the workbook; using an empty number input | input ref Timesheet!E7 is not present in the workbook; using an empty number input | input ref Timesheet!E8 is not present in the workbook; using an empty number input | input ref Timesheet!E9 is not present in the workbook; using an empty number input | input ref Timesheet!E10 is not present in the workbook; using an empty number input | input ref Timesheet!E11 is not present in the workbook; using an empty number input | input ref Timesheet!E12 is not present in the workbook; using an empty number input | synthesized output spec for Overview!B3 (not suggested by /inspect) | synthesized output spec for Overview!C3 (not suggested by /inspect) | synthesized output spec for Overview!D3 (not suggested by /inspect) | synthesized output spec for Overview!E3 (not suggested by /inspect) | synthesized output spec for Overview!F3 (not suggested by /inspect) | /inspect also suggested 0 input(s) and 34 output(s) not pinned by the manifest; they were not used | event stream error: TypeError: terminated | run_completed event is missing; the run did not finish and no verification is claimed"
+      "tournament": {
+        "verified": true,
+        "passedCases": 106,
+        "residualDivergences": 0,
+        "timeToVerifiedMs": 104412,
+        "oracleLatencyMs": 18211.341,
+        "nexusLatencyMs": 197861.25974100002,
+        "totalTokens": 104887,
+        "turns": 7,
+        "candidatesSpawned": 6,
+        "candidatesRepaired": 0,
+        "servedModelsHistogram": {
+          "deepseek-v4p1-flash-1214-ultrafast": 4,
+          "glm-5p3": 2,
+          "glm-5p3-flash": 1
+        }
+      },
+      "failureNotes": "input ref Timesheet!C3 is not present in the workbook; using an empty number input | input ref Timesheet!C4 is not present in the workbook; using an empty number input | input ref Timesheet!C5 is not present in the workbook; using an empty number input | input ref Timesheet!C6 is not present in the workbook; using an empty number input | input ref Timesheet!E3 is not present in the workbook; using an empty number input | input ref Timesheet!E4 is not present in the workbook; using an empty number input | input ref Timesheet!E5 is not present in the workbook; using an empty number input | input ref Timesheet!E6 is not present in the workbook; using an empty number input | input ref Timesheet!E7 is not present in the workbook; using an empty number input | input ref Timesheet!E8 is not present in the workbook; using an empty number input | input ref Timesheet!E9 is not present in the workbook; using an empty number input | input ref Timesheet!E10 is not present in the workbook; using an empty number input | input ref Timesheet!E11 is not present in the workbook; using an empty number input | input ref Timesheet!E12 is not present in the workbook; using an empty number input | synthesized output spec for Overview!B3 (not suggested by /inspect) | synthesized output spec for Overview!C3 (not suggested by /inspect) | synthesized output spec for Overview!D3 (not suggested by /inspect) | synthesized output spec for Overview!E3 (not suggested by /inspect) | synthesized output spec for Overview!F3 (not suggested by /inspect) | /inspect also suggested 0 input(s) and 34 output(s) not pinned by the manifest; they were not used"
     },
     {
       "workbookId": "easel_fy27_budget",
@@ -333,7 +337,7 @@
       "domain": "Freight zone and weight tariff",
       "license": "MIT",
       "origin": "authored_in_buildathon",
-      "casesExecuted": 0,
+      "casesExecuted": 80,
       "formulaCoverage": {
         "whitelistedCount": 10,
         "bestEffortCount": 2,
@@ -341,27 +345,32 @@
       },
       "singleShot": {
         "verified": false,
-        "passedCases": 0,
-        "residualDivergences": 0,
-        "timeToFinishMs": 0,
-        "totalTokens": null,
-        "turns": 0,
-        "servedModelsHistogram": {}
+        "passedCases": 71,
+        "residualDivergences": 9,
+        "timeToFinishMs": 55517,
+        "totalTokens": 5850,
+        "turns": 1,
+        "servedModelsHistogram": {
+          "glm-5p3": 1
+        }
       },
       "tournament": {
-        "verified": false,
-        "passedCases": 0,
+        "verified": true,
+        "passedCases": 80,
         "residualDivergences": 0,
-        "timeToVerifiedMs": 0,
-        "oracleLatencyMs": 0,
-        "nexusLatencyMs": 0,
-        "totalTokens": null,
-        "turns": 0,
-        "candidatesSpawned": 0,
+        "timeToVerifiedMs": 44069,
+        "oracleLatencyMs": 11644.903,
+        "nexusLatencyMs": 140992.292863,
+        "totalTokens": 105180,
+        "turns": 7,
+        "candidatesSpawned": 6,
         "candidatesRepaired": 0,
-        "servedModelsHistogram": {}
+        "servedModelsHistogram": {
+          "deepseek-v4p1-flash-1214-ultrafast": 5,
+          "glm-5p3": 2
+        }
       },
-      "failureNotes": "synthesized input spec for Shipment!B11 (not suggested by /inspect) | synthesized output spec for Shipment!B14 (not suggested by /inspect) | synthesized output spec for Shipment!B15 (not suggested by /inspect) | synthesized output spec for Shipment!B16 (not suggested by /inspect) | synthesized output spec for Shipment!B17 (not suggested by /inspect) | event stream error: Error: POST /api/runs failed (400): {\"error\":\"Input and output ids must be unique\"} | oracle_cases_generated event is missing; oracle case counts and latency are unavailable | run_completed event is missing; the run did not finish and no verification is claimed | no tournament Nexus telemetry calls were recorded; Nexus latency/tokens are zero, not measured | no oracle cases were executed"
+      "failureNotes": "synthesized input spec for Shipment!B11 (not suggested by /inspect) | synthesized output spec for Shipment!B14 (not suggested by /inspect) | synthesized output spec for Shipment!B15 (not suggested by /inspect) | synthesized output spec for Shipment!B16 (not suggested by /inspect) | synthesized output spec for Shipment!B17 (not suggested by /inspect) | duplicate output id fuel_surcharge for Shipment!B20 was renamed to fuel_surcharge_output_Shipment_B20"
     },
     {
       "workbookId": "loan-amortization-schedule",
@@ -369,7 +378,7 @@
       "domain": "Loan amortization",
       "license": "MIT",
       "origin": "authored_in_buildathon",
-      "casesExecuted": 0,
+      "casesExecuted": 100,
       "formulaCoverage": {
         "whitelistedCount": 5,
         "bestEffortCount": 1,
@@ -377,29 +386,32 @@
       },
       "singleShot": {
         "verified": false,
-        "passedCases": 0,
-        "residualDivergences": 0,
-        "timeToFinishMs": 0,
-        "totalTokens": null,
-        "turns": 0,
-        "servedModelsHistogram": {}
+        "passedCases": 90,
+        "residualDivergences": 10,
+        "timeToFinishMs": 48768,
+        "totalTokens": 4921,
+        "turns": 1,
+        "servedModelsHistogram": {
+          "glm-5p3": 1
+        }
       },
       "tournament": {
         "verified": false,
-        "passedCases": 0,
-        "residualDivergences": 0,
-        "timeToVerifiedMs": 0,
-        "oracleLatencyMs": 0,
-        "nexusLatencyMs": 9485.981563999958,
-        "totalTokens": 18003,
-        "turns": 1,
-        "candidatesSpawned": 0,
-        "candidatesRepaired": 0,
+        "passedCases": 95,
+        "residualDivergences": 5,
+        "timeToVerifiedMs": 57953,
+        "oracleLatencyMs": 11378.089,
+        "nexusLatencyMs": 215288.92116099992,
+        "totalTokens": 169929,
+        "turns": 11,
+        "candidatesSpawned": 10,
+        "candidatesRepaired": 4,
         "servedModelsHistogram": {
-          "deepseek-v4p1-flash-1017-ultrafast": 1
+          "deepseek-v4p1-flash-1214-ultrafast": 6,
+          "glm-5p3": 5
         }
       },
-      "failureNotes": "synthesized output spec for Loan!B11 (not suggested by /inspect) | /inspect also suggested 1 input(s) and 59 output(s) not pinned by the manifest; they were not used | event stream error: TypeError: terminated | oracle_cases_generated event is missing; oracle case counts and latency are unavailable | run_completed event is missing; the run did not finish and no verification is claimed | no oracle cases were executed"
+      "failureNotes": "synthesized output spec for Loan!B11 (not suggested by /inspect) | /inspect also suggested 1 input(s) and 59 output(s) not pinned by the manifest; they were not used"
     }
   ]
 }
