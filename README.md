@@ -2,6 +2,8 @@
 
 CellProof turns a business `.xlsx` spreadsheet into an executable oracle (LibreOffice Calc on Modal), runs a speculative tournament on Fireworks Nexus (`model: 'auto'`), and produces a verified web app. Across the 10-workbook benchmark it verifies **8/10** workbooks with **0 divergences** over 80–106 adversarial test cases each, versus **2/10** for single-shot generation.
 
+> HyperFormula runs your spreadsheet's formulas inside an engine. CellProof gives you a standalone app and dependency-free code you own, with the tests that prove it matches.
+
 Built for the **Fireworks Ultra-fast Buildathon — Indie Track** (Dec 14–20, 2026), 100% open-weight on Fireworks Nexus.
 
 ## Live Demo & Endpoints
@@ -14,10 +16,12 @@ Built for the **Fireworks Ultra-fast Buildathon — Indie Track** (Dec 14–20, 
 
 The primary endpoint is a single persistent Modal container ([`apps/engine/modal_app.py`](apps/engine/modal_app.py)): always warm, never scaled past one container (runs live in memory), and without the 5-minute machine cap of a Fly.io trial account. The Fly.io deployment ([`apps/engine/fly.toml`](apps/engine/fly.toml)) serves the same build. See [Deployment](#deployment).
 
-The UI supports two modes:
+The UI is the **Light Editorial Studio UI** with 1-click entry: **Try Hero Demo** (loads and inspects the bundled hero workbook in 1 click) and **Watch Instant Replay (0 quota)**. It supports two modes:
 
 - **Recorded Replay** — instant and consumes zero quota. Streams a labelled recording (`isRecordedReplay: true`) of the `b2b-print-quote-hero` live run; verify-live and export still work against the recorded artifact.
 - **Live SSE Tournament** — runs the real speculative tournament against Fireworks Nexus Auto and streams progress over SSE. Server-key runs are rate-limited to **5 runs/IP/hour** and **80 runs/UTC day** globally; supply your own key (`X-Fireworks-Api-Key`, BYOK) to bypass those limits. If the stream drops, the client reconnects with `Last-Event-ID`.
+
+The downloadable `.zip` now ships **8 files**, including `app.html` — a 100% offline standalone interactive app (zero external URLs, business labels resolved from workbook sheets, explicit `UNVERIFIED` warning / `RECORDED REPLAY` disclosure) — alongside `src/calculate.ts`, `tests/calculate.test.ts` (Vitest), and `verification-certificate.json`.
 
 ## Measured Benchmark Results
 
@@ -99,12 +103,14 @@ pnpm --filter @cellproof/engine start
 VITE_API_BASE=http://127.0.0.1:8080 pnpm --filter @cellproof/ui dev
 
 # Benchmark (live engine + oracle)
-CELLPROOF_ENGINE_URL=https://cellproof-engine.fly.dev \
+CELLPROOF_ENGINE_URL=https://utcmitgol--cellproof.us-east.modal.run \
 FIREWORKS_API_KEY=... \
 pnpm --filter benchmark-workbooks bench -- --markdown
 ```
 
 Single-package checks: `pnpm --filter @cellproof/contracts test`, `pnpm --filter @cellproof/engine test`, `pnpm --filter @cellproof/ui test`, `pnpm --filter benchmark-workbooks test`.
+
+Current verified test suite total: **307 tests** (144 contracts + 70 engine + 43 UI + 26 benchmarks + 24 pytest).
 
 ## Deployment
 
@@ -138,6 +144,8 @@ The oracle service in `services/oracle-modal/` is deployed separately on Modal (
 - **Partial convergence is possible.** `loan-amortization-schedule.xlsx` reached 95/100 with 5 residual divergences and is honestly reported as unverified.
 - **Runs are in-memory** on a single always-on engine instance (one Modal container, or one Fly.io machine); replays are labelled recordings, not live calls.
 - **Time metrics** (`timeToVerifiedMs`) are wall-clock event-arrival times including SSE delivery overhead; `nexusLatencyMs` sums per-call Nexus latency.
+- **Token budget & baseline scope:** across the 10-workbook benchmark ([`benchmarks/results.json`](benchmarks/results.json)), the speculative tournament consumed `976,858` total tokens vs `68,206` for the 1-turn single-shot baseline (~14.3x), and the single-shot baseline does not receive the tournament's Excel-trap hints or iterative repair loop; a token-matched sequential-retry baseline with identical hints has not been run yet and is left as future work.
+- **Divergence types (numeric value vs error-code mismatch):** [`benchmarks/results.json`](benchmarks/results.json) records aggregate residual divergences per workbook without splitting numeric value errors from error-code mismatches. In the recorded hero replay ([`apps/engine/replays/b2b-print-quote-hero.jsonl`](apps/engine/replays/b2b-print-quote-hero.jsonl), single-shot 83/103 with 20 divergences), 2 of the 8 captured sample divergences are valid-input failures (`urgency="rush"` / `"RUSH"`, where LibreOffice evaluates `0.15` on `Quote!D24`, `106.88` on `Quote!D25`, and Order Total `$859.92` on `Quote!D32` while single-shot returns `#N/A` / `#VALUE!`), and 6 are error-code propagation mismatches (`#VALUE!` where LibreOffice returns `#N/A` on invalid inputs).
 
 ## Disclosure (Buildathon Rules #4 & #8)
 
