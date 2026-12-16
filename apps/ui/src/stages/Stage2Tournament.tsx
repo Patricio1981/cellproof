@@ -182,6 +182,17 @@ function RaceCard({ run }: { run: RunState }) {
     singleNode?.evaluation?.status === "verified" ||
     (ss ? ss.divergencesCount === 0 && ss.passedCases === ss.totalCases : false);
   const ssFailure = singleShotFailureReason(singleNode, ssVerified, !!ss);
+  // The single-shot node may already be evaluated while `run.singleShotResult` (from
+  // `run_completed`) has not arrived: show the measured node-call latency, else "completed",
+  // instead of a stale "running…".
+  const ssCalls = singleNode ? callsForNode(run.calls, singleNode.nodeId) : [];
+  const ssTimeText = ss
+    ? formatMs(ss.latencyMs)
+    : singleNode?.evaluation
+      ? ssCalls.length > 0
+        ? formatMs(ssCalls.reduce((n, c) => n + c.latencyMs, 0))
+        : "completed"
+      : "running…";
 
   return (
     <section
@@ -217,7 +228,9 @@ function RaceCard({ run }: { run: RunState }) {
           Cases passed: {ssPassed !== undefined ? `${ssPassed}/${ssTotal}` : "—"}
         </p>
         <p className="text-xs tabular-nums text-stone-700">Divergences: {ssDiv ?? "—"}</p>
-        <p className="text-xs tabular-nums text-stone-700">Time: {ss ? formatMs(ss.latencyMs) : "running…"}</p>
+        <p className="text-xs tabular-nums text-stone-700" data-testid="single-shot-time">
+          Time: {ssTimeText}
+        </p>
         <p className="text-xs text-stone-500">
           {ss ? `Model: ${servedModelLabel(ss.servedModel)}` : ""} {ss ? (ssVerified ? "· 0 divergences" : "· Not verified") : ""}
         </p>
@@ -407,7 +420,7 @@ export function Stage2Tournament({ run, onOpenApp, onResume }: Stage2Props) {
           <button
             type="button"
             onClick={onOpenApp}
-            className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700"
+            className="rounded-lg bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-800"
           >
             Open Verified App
           </button>

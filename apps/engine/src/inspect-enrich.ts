@@ -8,7 +8,7 @@
  *    `VLOOKUP` / `MATCH` / `XLOOKUP`: the options are the distinct non-empty strings in the
  *    first column of the referenced lookup range (no workbook-specific hardcoding).
  */
-import type { InputFieldSpec, InspectResponse, OutputFieldSpec, SheetPreview } from "@cellproof/contracts";
+import type { CellRef, CellValue, InputFieldSpec, InspectResponse, OutputFieldSpec, SheetPreview } from "@cellproof/contracts";
 
 const MIN_ENUM_OPTIONS = 2;
 const MAX_ENUM_OPTIONS = 20;
@@ -233,5 +233,166 @@ export function enrichInspectResponse(inspect: InspectResponse): InspectResponse
     return options ? { ...input, valueType: "enum", enumOptions: options } : input;
   });
   const { inputs, outputs } = dedupeFieldIds<InputFieldSpec, OutputFieldSpec>(withEnums, inspect.suggestedOutputs);
+  return { ...inspect, suggestedInputs: inputs, suggestedOutputs: outputs };
+}
+
+// ------------------------------------------------------------------ manifest-curated /inspect
+
+/** `'Tax & Discounts'!$B$9` → `Tax & Discounts!B9` (unquoted sheet, no `$` anchors). */
+export function normalizeCellRef(ref: string): string {
+  const bang = ref.lastIndexOf("!");
+  if (bang <= 0) return ref.replace(/\$/g, "");
+  const sheet = unquoteSheet(ref.slice(0, bang)).replace(/\$/g, "");
+  return `${sheet}!${ref.slice(bang + 1).replace(/\$/g, "")}`;
+}
+
+interface CellLocation {
+  sheetName: string;
+  row: number;
+  col: number;
+  cell: SheetPreview["cells"][number];
+}
+
+function indexSheetCells(inspect: InspectResponse): Map<string, CellLocation> {
+  const index = new Map<string, CellLocation>();
+  for (const sheet of inspect.sheets) {
+    for (const cell of sheet.cells) {
+      if (!index.has(normalizeCellRef(cell.ref))) {
+        index.set(normalizeCellRef(cell.ref), { sheetName: sheet.name, row: cell.row, col: cell.col, cell });
+      }
+    }
+  }
+  return index;
+}
+
+/** Nearest non-empty text cell to the left of `location` on its row (trailing `:` stripped). */
+function labelToTheLeft(sheets: readonly SheetPreview[], location: CellLocation): string | null {
+  const wanted = location.sheetName.toLowerCase();
+  const sheet = sheets.find((s) => s.name.toLowerCase() === wanted);
+  if (!sheet) return null;
+  const textByCol = new Map<number, string>();
+  for (const cell of sheet.cells) {
+    if (cell.row !== location.row || cell.col >= location.col || cell.cachedValue.kind !== "string") continue;
+    const text = cell.cachedValue.value.trim().replace(/:\s*$/, "").trim();
+    if (text !== "") textByCol.set(cell.col, text);
+  }
+  for (let col = location.col - 1; col >= 1; col--) {
+    const text = textByCol.get(col);
+    if (text !== undefined) return text;
+  }
+  return null;
+}
+
+/** Business id from a label (`Order Total` → `order_total`), or `null` when unusable. */
+function labelSlug(label: string | null): string | null {
+  if (!label) return null;
+  const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+  return slug !== "" ? slug : null;
+}
+
+function inputValueTypeOf(value: CellValue): InputFieldSpec["valueType"] {
+  switch (value.kind) {
+    case "number":
+      return "number";
+    case "string":
+      return "string";
+    case "boolean":
+      return "boolean";
+    case "empty":
+    case "error":
+      return "number";
+  }
+}
+
+function outputValueTypeOf(value: CellValue): OutputFieldSpec["valueType"] {
+  switch (value.kind) {
+    case "number":
+      return "number";
+    case "string":
+      return "string";
+    case "boolean":
+      return "boolean";
+    case "empty":
+    case "error":
+      return "mixed";
+  }
+}
+
+function synthesizeInputSpec(ref: string, location: CellLocation | undefined, sheets: readonly SheetPreview[]): InputFieldSpec {
+  const cached: CellValue = location?.cell.cachedValue ?? { kind: "empty" };
+  const label = (location ? labelToTheLeft(sheets, location) : null) ?? (location?.cell.ref ?? ref);
+  return {
+    id: labelSlug(label) ?? `in_${sheetCellSlug(ref)}`,
+    cellRef: (location?.cell.ref ?? ref) as InputFieldSpec["cellRef"],
+    label,
+    valueType: inputValueTypeOf(cached),
+    defaultValue: cached.kind === "error" ? { kind: "empty" } : cached,
+    allowEmpty: true,
+    allowInvalid: true,
+  };
+}
+
+function synthesizeOutputSpec(
+  ref: string,
+  location: CellLocation | undefined,
+  sheets: readonly SheetPreview[],
+  dependencies: ReadonlyMap<string, CellRef[]>,
+): OutputFieldSpec {
+  const cached: CellValue = location?.cell.cachedValue ?? { kind: "empty" };
+  const label = (location ? labelToTheLeft(sheets, location) : null) ?? (location?.cell.ref ?? ref);
+  const canonical = (location?.cell.ref ?? ref) as OutputFieldSpec["cellRef"];
+  return {
+    id: labelSlug(label) ?? `out_${sheetCellSlug(ref)}`,
+    cellRef: canonical,
+    label,
+    valueType: outputValueTypeOf(cached),
+    ...(location?.cell.numberFormat !== undefined ? { numberFormat: location.cell.numberFormat } : {}),
+    ...(location?.cell.rawFormula !== undefined ? { formula: location.cell.rawFormula } : {}),
+    dependencyRefs: dependencies.get(normalizeCellRef(canonical)) ?? dependencies.get(normalizeCellRef(ref)) ?? [],
+  };
+}
+
+/**
+ * Curates `suggestedInputs` / `suggestedOutputs` to exactly the manifest-pinned refs, in manifest
+ * order. A ref the oracle already suggested keeps its spec verbatim; a ref the heuristic missed
+ * gets a conservative spec synthesized from the real cell in `inspect.sheets` (label resolved to
+ * the left on the same row, cachedValue, rawFormula, numberFormat, dependencyRefs). Call
+ * `enrichInspectResponse` afterwards for id de-duplication and enum inference.
+ */
+export function curateInspectRefs(
+  inspect: InspectResponse,
+  inputRefs: readonly string[],
+  outputRefs: readonly string[],
+): InspectResponse {
+  if (inputRefs.length === 0 || outputRefs.length === 0) return inspect;
+  const cells = indexSheetCells(inspect);
+  const dependencies = new Map<string, CellRef[]>(
+    Object.entries(inspect.dependencyGraph).map(([ref, deps]) => [normalizeCellRef(ref), deps] as const),
+  );
+  const suggestedInputs = new Map(inspect.suggestedInputs.map((f) => [normalizeCellRef(f.cellRef), f] as const));
+  const suggestedOutputs = new Map(inspect.suggestedOutputs.map((f) => [normalizeCellRef(f.cellRef), f] as const));
+
+  const byRef = <T extends { cellRef: string }>(seen: Set<string>, field: T, list: T[]): void => {
+    const key = normalizeCellRef(field.cellRef);
+    if (seen.has(key)) return; // a duplicated pinned ref keeps only its first occurrence
+    seen.add(key);
+    list.push(field);
+  };
+
+  const seenInputs = new Set<string>();
+  const inputs: InputFieldSpec[] = [];
+  for (const ref of inputRefs) {
+    const normalized = normalizeCellRef(ref);
+    const field = suggestedInputs.get(normalized) ?? synthesizeInputSpec(ref, cells.get(normalized), inspect.sheets);
+    byRef(seenInputs, field, inputs);
+  }
+  const seenOutputs = new Set<string>();
+  const outputs: OutputFieldSpec[] = [];
+  for (const ref of outputRefs) {
+    const normalized = normalizeCellRef(ref);
+    const field = suggestedOutputs.get(normalized) ?? synthesizeOutputSpec(ref, cells.get(normalized), inspect.sheets, dependencies);
+    byRef(seenOutputs, field, outputs);
+  }
+  if (inputs.length === 0 || outputs.length === 0) return inspect;
   return { ...inspect, suggestedInputs: inputs, suggestedOutputs: outputs };
 }

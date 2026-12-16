@@ -32,6 +32,7 @@ import {
   applyBaselineNameGuard,
   countByCategory,
   generateDeterministicCases,
+  generateDeterministicFuzzCases,
   parseFuzzCases,
   splitCases,
 } from "./case-generator.js";
@@ -216,16 +217,27 @@ export async function runTournament(input: TournamentInput, deps: TournamentDeps
   const warnings: string[] = [];
   let fuzzCases: OracleTestCase[] = [];
   if (input.fuzz !== false && input.inputs.length > 0) {
+    // LLM fuzz cases first (if the call succeeds), then deterministic multi-factor fuzz cases
+    // so a timeout or partial LLM reply can never leave the run with 0 fuzz cases.
+    // Combined and de-duplicated up to MAX_FUZZ_CASES.
+    let llmFuzz: OracleTestCase[] = [];
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), input.fuzzTimeoutMs ?? 25_000);
     try {
       const res = await chat("fuzz_gen", fuzzMessages(ctx, MAX_FUZZ_CASES), controller.signal);
-      fuzzCases = parseFuzzCases(res.content, input.inputs, deterministic);
+      llmFuzz = parseFuzzCases(res.content, input.inputs, deterministic);
     } catch {
-      warnings.push("Nexus fuzz generation unavailable for this run; only deterministic cases were executed.");
+      warnings.push("Nexus fuzz generation unavailable for this run; deterministic multi-factor fuzz cases were used instead.");
     } finally {
       clearTimeout(timer);
     }
+    const detFuzz = generateDeterministicFuzzCases(
+      input.inputs,
+      input.seed,
+      [...deterministic, ...llmFuzz],
+      Math.max(0, MAX_FUZZ_CASES - llmFuzz.length),
+    );
+    fuzzCases = [...llmFuzz, ...detFuzz].slice(0, MAX_FUZZ_CASES);
   }
   const allCases = [...deterministic, ...fuzzCases];
 

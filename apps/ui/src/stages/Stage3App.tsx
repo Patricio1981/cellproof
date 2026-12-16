@@ -388,6 +388,13 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
 
   const debugTrace = selectedOutputId ? (result?.trace[selectedOutputId] ?? []) : [];
   const curated = curateOutputCards(ui.outputCards, labelFor, isPrimary);
+  // Current input values, so an error note is attributed only to a probable-cause input row.
+  const errorCauses = fieldIds.flatMap((id) => {
+    const spec = specsById.get(id);
+    const value = inputs[id];
+    if (!spec || !value) return [];
+    return [{ cellRef: spec.cellRef, value, valueType: spec.valueType, enumOptions: spec.enumOptions }];
+  });
 
   const renderCard = (card: OutputCard) => {
     const value = result?.outputs[card.outputId];
@@ -396,7 +403,9 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
     const label = labelFor(card);
     const errorHelp = result && value?.kind === "error" ? explainExcelError(value.code) : null;
     const errorHint =
-      result && value?.kind === "error" ? workbookErrorHint(inspect.sheets, card.cellRef, value.code, label) : null;
+      result && value?.kind === "error"
+        ? workbookErrorHint(inspect.sheets, card.cellRef, value.code, label, errorCauses)
+        : null;
     const base = primary ? "bg-emerald-50/70 border-emerald-300" : "bg-white border-stone-200 hover:border-stone-300";
     return (
       <button
@@ -632,7 +641,7 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
               type="button"
               onClick={runCompare}
               disabled={liveBusy || !result}
-              className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+              className="rounded-lg bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
               data-slot="compare-button"
             >
               {liveBusy ? "Comparing…" : "Compare Live vs LibreOffice"}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { RunSseEventSchema, STANDARD_TOLERANCE, type RunSseEvent } from "@cellproof/contracts";
-import { generateDeterministicCases, splitCases } from "../src/case-generator.js";
+import { RunSseEventSchema, STANDARD_TOLERANCE, type CellValue, type RunSseEvent } from "@cellproof/contracts";
+import { MAX_FUZZ_CASES, defaultInputs, generateDeterministicCases, splitCases } from "../src/case-generator.js";
 import type { CandidateEvaluation } from "../src/evaluator.js";
 import { runTournament, selectTopK, type TournamentNode } from "../src/tournament.js";
 import {
@@ -219,7 +219,7 @@ describe("tournament", () => {
     }
   });
 
-  it("uses Nexus fuzz cases as the `fuzz` category and still splits 70/30", async () => {
+  it("uses Nexus fuzz cases as the `fuzz` category, topped up with deterministic multi-factor cases, and still splits 70/30", async () => {
     const llm = new ScriptedLlm((req) => {
       if (req.role === "fuzz_gen") {
         return JSON.stringify({
@@ -237,8 +237,35 @@ describe("tournament", () => {
     });
     const { outcome, events } = await run(llm, new FakeOracle(), { fuzz: true });
     const oracleEvent = of(events, "oracle_cases_generated")[0]!;
-    expect(oracleEvent.casesByCategory.fuzz).toBe(5);
-    expect(outcome.suite.filter((c) => c.category === "fuzz" && c.split === "heldOut")).toHaveLength(2);
+    const fuzzSuite = outcome.suite.filter((c) => c.category === "fuzz");
+    // All 5 accepted LLM cases are present (missing inputs filled with defaults).
+    const defaults = defaultInputs(INPUTS);
+    const llmFuzz: Array<Record<string, CellValue>> = [
+      { qty: { kind: "number", value: -3 }, tier: { kind: "string", value: "RUSH" } },
+      { qty: { kind: "number", value: 0.2 }, unitPrice: { kind: "number", value: 2.5 } },
+      { qty: { kind: "number", value: 7 }, tier: { kind: "string", value: "rush" } },
+      { qty: { kind: "empty" }, tier: { kind: "string", value: "Rush" } },
+      { qty: { kind: "number", value: 333 }, unitPrice: { kind: "number", value: 0.15 } },
+    ];
+    for (const partial of llmFuzz) {
+      const inputs = { ...defaults, ...partial };
+      expect(fuzzSuite.some((c) => JSON.stringify(c.inputs) === JSON.stringify(inputs))).toBe(true);
+    }
+    // …topped up with deterministic multi-factor fuzz cases (≥2 inputs varied at once).
+    const detFuzz = fuzzSuite.filter((c) => c.caseId.startsWith("fuzz-det:"));
+    expect(detFuzz.length).toBeGreaterThan(0);
+    const varied = (inputs: Record<string, CellValue>) =>
+      Object.keys(defaults).filter((k) => JSON.stringify(inputs[k]) !== JSON.stringify(defaults[k])).length;
+    expect(detFuzz.every((c) => varied(c.inputs) >= 2)).toBe(true);
+    // Combined, de-duplicated and capped.
+    expect(fuzzSuite.length).toBeLessThanOrEqual(MAX_FUZZ_CASES);
+    const keys = fuzzSuite.map((c) => JSON.stringify(Object.keys(c.inputs).sort().map((k) => [k, c.inputs[k]])));
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(oracleEvent.casesByCategory.fuzz).toBe(fuzzSuite.length);
+    // Still a stratified 70/30 split within the category.
+    expect(outcome.suite.filter((c) => c.category === "fuzz" && c.split === "heldOut")).toHaveLength(
+      Math.round(fuzzSuite.length * 0.3),
+    );
     expect(outcome.status).toBe("verified");
   });
 });

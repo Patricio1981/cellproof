@@ -331,6 +331,10 @@ export function Stage4Benchmark({ fetchReport }: Stage4Props) {
             cases (10 inputs).
           </span>
         </p>
+        <p className="mt-1 font-mono text-[11px] tabular-nums text-stone-500" data-testid="benchmark-caveats">
+          14.3× tokens vs single-shot · single-shot runs without Excel-trap hints or repair loop · n=1 run per
+          workbook · LibreOffice Calc oracle (not Microsoft Excel)
+        </p>
         {report && (
           <p className="mt-1 font-mono text-[11px] tabular-nums text-stone-500">
             Generated {report.generatedAt} · endpoint {report.nexusEndpoint}

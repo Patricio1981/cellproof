@@ -43,6 +43,7 @@ Hard rules:
 - Return every output id. Spreadsheet errors MUST be returned as { kind: "error", code } (never NaN/Infinity/throw).
 - Ground truth is LibreOffice Calc evaluating the original workbook; numbers are compared with a tight tolerance and strings/booleans/error codes exactly.
 - Embed any lookup tables / constants you need as literals.
+- Keep the module COMPACT so the reply is never truncated: concise TypeScript, no long unnecessary comments, and a concise \`trace\` (the output node plus its direct dependencies only). ALWAYS close the module with \`export function calculate(inputs: Record<string, CellValue>): CalculateResult\`.
 - Reply with ONE fenced \`\`\`ts code block containing the full module and nothing else.
 
 Contract:

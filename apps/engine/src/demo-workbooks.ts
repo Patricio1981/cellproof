@@ -14,6 +14,10 @@ export interface DemoWorkbook {
   id: string;
   filename: string;
   path: string;
+  /** Manifest-pinned input refs (curated /inspect), or null when the manifest pins none. */
+  inputRefs: string[] | null;
+  /** Manifest-pinned output refs (curated /inspect), or null when the manifest pins none. */
+  outputRefs: string[] | null;
 }
 
 interface ManifestEntry {
@@ -21,6 +25,14 @@ interface ManifestEntry {
   filename?: unknown;
   path?: unknown;
   file?: unknown;
+  input_refs?: unknown;
+  output_refs?: unknown;
+}
+
+/** `["Quote!B4", …]` or null when the field is absent / not a string array. */
+function refList(value: unknown): string[] | null {
+  if (!Array.isArray(value) || value.length === 0) return null;
+  return value.every((v) => typeof v === "string" && v.trim() !== "") ? (value as string[]) : null;
 }
 
 function insideDir(dir: string, p: string): boolean {
@@ -56,5 +68,11 @@ export async function resolveDemoWorkbook(benchmarksDir: string, demoWorkbookId:
   ].filter((p): p is string => p !== null && insideDir(dir, p));
   const found = candidates.find((p) => existsSync(p));
   if (!found) return null;
-  return { id: demoWorkbookId, filename: filename ?? found.split(/[\\/]/).pop()!, path: found };
+  return {
+    id: demoWorkbookId,
+    filename: filename ?? found.split(/[\\/]/).pop()!,
+    path: found,
+    inputRefs: refList(entry.input_refs),
+    outputRefs: refList(entry.output_refs),
+  };
 }

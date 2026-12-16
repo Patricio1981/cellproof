@@ -64,7 +64,7 @@ export function ApiKeyModal({ initialKey, onSave, onClose }: ApiKeyModalProps) {
             <button
               type="button"
               onClick={() => onSave(value.trim() ? value.trim() : null)}
-              className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700"
+              className="rounded-lg bg-emerald-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-800"
             >
               Save key
             </button>

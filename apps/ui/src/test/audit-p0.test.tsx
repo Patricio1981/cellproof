@@ -195,12 +195,25 @@ describe("input / error helpers", () => {
     expect(testedNumberRange("-1 … 10001")).toBeNull();
   });
 
-  it("workbookErrorHint falls back to any workbook note that names the error code", () => {
+  it("workbookErrorHint attributes a code-mentioning note only to the error row or a probable-cause input row", () => {
     const sheets = [
       { name: "Quote", cells: [{ row: 32, col: 1, cachedValue: { kind: "string" as const, value: "Order Total" } }] },
       { name: "Rates", cells: [{ row: 10, col: 1, cachedValue: { kind: "string" as const, value: "Quantities below 100 return #N/A by design." } }] },
     ];
-    expect(workbookErrorHint(sheets, "Quote!D32", "#N/A", "Order Total")).toBe("Quantities below 100 return #N/A by design.");
+    // No probable-cause input: a note from an unrelated row is never borrowed.
+    expect(workbookErrorHint(sheets, "Quote!D32", "#N/A", "Order Total")).toBeNull();
+    // An empty input on the note's row: that input's note is shown.
+    expect(
+      workbookErrorHint(sheets, "Quote!D32", "#N/A", "Order Total", [
+        { cellRef: "Rates!B10", value: { kind: "empty" } },
+      ]),
+    ).toBe("Quantities below 100 return #N/A by design.");
+    // A numeric input is not a probable cause, even on the note's row.
+    expect(
+      workbookErrorHint(sheets, "Quote!D32", "#N/A", "Order Total", [
+        { cellRef: "Rates!B10", value: { kind: "number", value: 250 } },
+      ]),
+    ).toBeNull();
     expect(workbookErrorHint(sheets, "Quote!D32", "#DIV/0!", "Order Total")).toBeNull();
   });
 });

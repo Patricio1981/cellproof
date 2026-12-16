@@ -1,4 +1,4 @@
-import type { CellRef, CellValue, GeneratedUiConfig } from "@cellproof/contracts";
+import type { CellRef, CellValue, GeneratedUiConfig, InputValueType } from "@cellproof/contracts";
 
 /** Normalized, quote-insensitive key for a single cell: `sheet␀row␀col`. */
 export type CellKey = string;
@@ -260,16 +260,44 @@ export function explainExcelError(code: string): string | null {
   return EXCEL_ERROR_EXPLANATIONS[code] ?? null;
 }
 
+/** Current value of one input, used to attribute a workbook note to its probable cause. */
+export interface ErrorHintCause {
+  cellRef: string;
+  value: CellValue;
+  valueType?: InputValueType;
+  enumOptions?: readonly string[];
+}
+
 /**
- * A workbook note that helps explain an error in `cellRef`: first a text cell on the same row
- * (other than the row's caption `label`), otherwise any text cell in the workbook that mentions
- * the exact error code (e.g. "Orders below 100 hit the #N/A tier trap").
+ * Whether an input's current value looks like the probable cause of a lookup error:
+ * empty, an error, text in a numeric field, or a string that does not match an enum option.
+ */
+function isProbableErrorCause(cause: ErrorHintCause): boolean {
+  const v = cause.value;
+  if (v.kind === "empty" || v.kind === "error") return true;
+  if (v.kind !== "string") return false;
+  if (cause.valueType === "number") return true;
+  if (cause.valueType === "enum" && cause.enumOptions && cause.enumOptions.length > 0) {
+    const wanted = v.value.trim().toLowerCase();
+    return !cause.enumOptions.some((o) => o.toLowerCase() === wanted);
+  }
+  return true; // free-text lookup key
+}
+
+/**
+ * A workbook note that helps explain an error in `cellRef`:
+ * 1. first a text cell on the same row as the error (other than the row's caption `label`);
+ * 2. otherwise a note that names the exact error code (`#N/A`, …) on the row of an input whose
+ *    **current value** is the probable cause (empty / non-matching string / text in a number
+ *    field) — never a note from an unrelated row (e.g. Quantity's tier note when Quantity is 250
+ *    and the problem is an empty Urgency).
  */
 export function workbookErrorHint(
   sheets: readonly { name: string; cells: readonly { row: number; col: number; cachedValue: CellValue }[] }[],
   cellRef: string,
   code: string,
   label: string,
+  causeInputs: readonly ErrorHintCause[] = [],
 ): string | null {
   const parsed = parseCellRef(cellRef);
   const coord = parsed ? parseA1(parsed.address) : null;
@@ -284,11 +312,18 @@ export function workbookErrorHint(
       .filter((t) => t !== "" && t.replace(/:\s*$/, "").toLowerCase() !== caption);
     if (sameRow[0]) return sameRow[0];
   }
-  for (const sheet of sheets) {
-    for (const c of sheet.cells) {
-      const t = text(c.cachedValue);
-      if (t !== code && t.includes(code)) return t;
-    }
+  for (const cause of causeInputs) {
+    if (!isProbableErrorCause(cause)) continue;
+    const ref = parseCellRef(cause.cellRef);
+    const causeCoord = ref ? parseA1(ref.address) : null;
+    if (!ref || !causeCoord) continue;
+    const sheet = sheets.find((s) => s.name.toLowerCase() === ref.sheet.toLowerCase());
+    const note = (sheet?.cells ?? [])
+      .filter((c) => c.row === causeCoord.row && c.col !== causeCoord.col)
+      .sort((a, b) => a.col - b.col)
+      .map((c) => text(c.cachedValue))
+      .find((t) => t !== code && t.includes(code));
+    if (note) return note;
   }
   return null;
 }

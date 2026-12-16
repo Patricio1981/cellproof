@@ -362,6 +362,105 @@ export function parseFuzzCases(
 }
 
 // ---------------------------------------------------------------------------------------------
+// Deterministic multi-factor fuzz cases
+
+/** Default cap for `generateDeterministicFuzzCases` (the tournament tops up LLM fuzz to 30). */
+export const MAX_DETERMINISTIC_FUZZ_CASES = 14;
+
+const sameValue = (a: CellValue, b: CellValue): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Edge values for one input: numeric borders (`0`, `99`, `100`, negatives, `.5` decimals, large,
+ * `empty`) and text variants (lowercase / UPPERCASE / padded `" Rush "` / unknown `"Express"`),
+ * kept only when in-domain or explicitly allowed by `allowInvalid` / `allowEmpty`.
+ */
+function fuzzValuePool(spec: InputFieldSpec): CellValue[] {
+  const out: CellValue[] = [];
+  const add = (v: CellValue) => {
+    if (sameValue(v, spec.defaultValue)) return;
+    if (!isInDomain(spec, v) && !spec.allowInvalid) return;
+    if (!out.some((o) => sameValue(o, v))) out.push(v);
+  };
+  switch (spec.valueType) {
+    case "number": {
+      for (const n of [0, 99, 100, -1, 0.5, 1_000_000]) add(num(n));
+      if (spec.allowEmpty) add(EMPTY);
+      break;
+    }
+    case "enum":
+    case "string": {
+      const d = defaultString(spec);
+      if (d !== "") {
+        add(str(d.toLowerCase()));
+        add(str(d.toUpperCase()));
+        add(str(` ${d.trim()} `));
+      }
+      if (spec.valueType === "enum") for (const o of spec.enumOptions ?? []) add(str(o));
+      add(str("Express")); // unknown key: only kept when in-domain (free text) or allowInvalid
+      if (spec.allowEmpty) add(EMPTY);
+      break;
+    }
+    case "boolean":
+      add({ kind: "boolean", value: true });
+      add({ kind: "boolean", value: false });
+      break;
+  }
+  return out;
+}
+
+/**
+ * Deterministic `category: "fuzz"` cases that vary **2–3 inputs at once** (single-factor only as
+ * a fallback when the workbook has a single input), so every live run has real multi-factor fuzz
+ * coverage even when the LLM `fuzz_gen` call times out or returns a partial list. Deduplicated
+ * against `existing` (typically the deterministic suite plus any LLM fuzz cases).
+ */
+export function generateDeterministicFuzzCases(
+  inputs: InputFieldSpec[],
+  seed: number,
+  existing: OracleTestCase[] = [],
+  max = MAX_DETERMINISTIC_FUZZ_CASES,
+): OracleTestCase[] {
+  if (inputs.length === 0 || max <= 0) return [];
+  const base = defaultInputs(inputs);
+  const seen = new Set(existing.map((c) => inputsKey(c.inputs)));
+  seen.add(inputsKey(base));
+  const pools = inputs
+    .map((spec) => ({ spec, values: fuzzValuePool(spec) }))
+    .filter((p) => p.values.length > 0);
+  if (pools.length === 0) return [];
+
+  const rng = mulberry32((seed ^ hashString("det-fuzz")) >>> 0);
+  const pick = <T>(list: T[]): T => list[Math.floor(rng() * list.length)]!;
+  const cases: OracleTestCase[] = [];
+  let attempts = 0;
+  while (cases.length < max && attempts < max * 40) {
+    attempts++;
+    // 2 factors by default, a third ~a third of the time (when there are ≥3 inputs).
+    const k = Math.min(pools.length, pools.length >= 3 && rng() < 1 / 3 ? 3 : 2);
+    const chosen: typeof pools = [];
+    const used = new Set<number>();
+    while (chosen.length < k) {
+      const idx = Math.floor(rng() * pools.length);
+      if (used.has(idx)) continue;
+      used.add(idx);
+      chosen.push(pools[idx]!);
+    }
+    const overrides: Record<string, CellValue> = {};
+    for (const p of chosen) overrides[p.spec.id] = pick(p.values);
+    const caseInputs = { ...base, ...overrides };
+    const key = inputsKey(caseInputs);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    cases.push({
+      caseId: `fuzz-det:${String(cases.length + 1).padStart(2, "0")}`,
+      category: "fuzz",
+      inputs: caseInputs,
+    });
+  }
+  return cases;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Stratified 70/30 split
 
 /**

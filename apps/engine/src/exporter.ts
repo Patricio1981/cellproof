@@ -205,6 +205,8 @@ Verification is only claimed within the tested input domain listed in the certif
 const RAW_SHEET_REF = /^[^!]+![A-Z]+\d+$/i;
 /** Business totals that deserve the primary (full-width) output card. */
 const PRIMARY_TOTAL = /\b(order total|grand total|total due|net total)\b/i;
+/** Stress-test cells: kept out of the printed quote summary (mirrors apps/ui outputLabels). */
+const STRESS_LABEL = /stress/i;
 
 function parseSheetRef(ref: string): { sheet: string; address: string } | null {
   const bang = ref.lastIndexOf("!");
@@ -317,6 +319,8 @@ interface AppCard {
   cellRef: string;
   label: string;
   primary: boolean;
+  /** Stress-test card: rendered on screen, never in the printed quote summary. */
+  stress: boolean;
   format: { displayStyle: string; currencySymbol?: string; decimals?: number } | null;
 }
 
@@ -373,11 +377,13 @@ function buildAppData(input: ExportInput): {
   const totalIdx = labels.findIndex((l) => PRIMARY_TOTAL.test(l));
   const cards: AppCard[] = rawCards.map((c, i) => {
     const fmt = ui.formatting[c.outputId];
+    const label = labels[i] ?? c.label;
     return {
       outputId: c.outputId,
       cellRef: c.cellRef,
-      label: labels[i] ?? c.label,
+      label,
       primary: totalIdx >= 0 ? i === totalIdx : c.highlightPrimary === true,
+      stress: STRESS_LABEL.test(label) || STRESS_LABEL.test(c.outputId),
       format: fmt ? { displayStyle: fmt.displayStyle, currencySymbol: fmt.currencySymbol, decimals: fmt.decimals } : null,
     };
   });
@@ -424,6 +430,7 @@ button:hover { background: #F1F5F9; }
 .field-note { margin-top: 4px; font-size: 0.8rem; }
 .field-note.is-invalid { color: #9F1239; }
 .badge-domain { display: inline-block; margin-top: 4px; border-radius: 999px; padding: 1px 8px; font-size: 0.75rem; font-weight: 600; background: #FFFBEB; color: #78350F; border: 1px solid #FCD34D; }
+[hidden], .badge-domain[hidden] { display: none !important; }
 .card-value.is-empty { color: var(--muted); font-weight: 500; }
 .calc-error { color: #9F1239; background: #FFF1F2; border: 1px solid #FDA4AF; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
 details { margin-top: 20px; }
@@ -441,10 +448,11 @@ footer { margin-top: 32px; color: var(--muted); font-size: 0.85rem; border-top: 
 @media print {
   body { background: #FFFFFF; }
   .wrap { max-width: none; padding: 0; }
-  .no-print, #reset, .print-btn { display: none !important; }
+  .ref, .badge-domain, .field-note, .badges, details, footer, [data-stress="true"], .no-print, #reset, .print-btn { display: none !important; }
   .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .panel { box-shadow: none; break-inside: avoid; }
   .card { break-inside: avoid; }
+  input[type="text"], select { border: none; box-shadow: none; background: transparent; padding: 2px 0; -webkit-appearance: none; appearance: none; }
 }
 `;
 
@@ -644,6 +652,7 @@ const APP_RUNTIME = `(function () {
     DATA.cards.forEach(function (card) {
       var c = el("div", "card");
       c.setAttribute("data-primary", card.primary ? "true" : "false");
+      if (card.stress) c.setAttribute("data-stress", "true");
       c.setAttribute("data-output-id", card.outputId);
       var head = el("div", "card-label");
       head.appendChild(el("span", "", card.label));

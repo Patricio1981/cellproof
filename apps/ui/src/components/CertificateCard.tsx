@@ -104,7 +104,7 @@ export function CertificateCard({
           <a
             href={exportHref}
             download
-            className="inline-block rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700"
+            className="inline-block rounded-lg bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-800"
           >
             Export Code &amp; Tests (.zip)
           </a>

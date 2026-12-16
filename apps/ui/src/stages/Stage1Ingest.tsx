@@ -119,7 +119,7 @@ function DemoPicker({ onLoadDemo, inspecting }: Pick<Stage1Props, "onLoadDemo" |
           type="button"
           disabled={inspecting}
           onClick={() => onLoadDemo(demoId)}
-          className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+          className="rounded-lg bg-emerald-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
           data-slot="demo-load-button"
         >
           {inspecting ? "Inspecting…" : "Load workbook"}
@@ -258,7 +258,7 @@ function Hero(props: Stage1Props) {
               type="button"
               disabled={inspecting}
               onClick={() => onLoadDemo(DEFAULT_DEMO_ID)}
-              className="rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+              className="rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
               data-slot="hero-cta"
             >
               {inspecting ? "Inspecting…" : "Try Hero Demo (B2B Print Quote)"}
@@ -371,7 +371,7 @@ function ConfigPanel(props: Stage1Props & { inspect: InspectResponse; config: St
           type="button"
           disabled={!canRun}
           onClick={onRun}
-          className="w-full rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="w-full rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
           data-slot="run-button"
         >
           {runBusy ? "Starting…" : "Run Speculative Tournament"}

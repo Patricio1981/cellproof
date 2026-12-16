@@ -30,7 +30,7 @@ import { DEFAULT_SEED, NEXUS_ENDPOINT, type EngineConfig } from "./config.js";
 import { resolveDemoWorkbook } from "./demo-workbooks.js";
 import { MISSING_OUTPUT_PLACEHOLDER, RUNTIME_ERROR_PLACEHOLDER, compareWithGuard, toWireCellValue } from "./evaluator.js";
 import { buildExportZip } from "./exporter.js";
-import { enrichInspectResponse } from "./inspect-enrich.js";
+import { curateInspectRefs, enrichInspectResponse } from "./inspect-enrich.js";
 import type { LlmClient } from "./nexus-client.js";
 import { OracleError, type OracleClient } from "./oracle-client.js";
 import { ServerKeyRateLimiter } from "./rate-limit.js";
@@ -216,6 +216,7 @@ export function createApp(deps: AppDeps): EngineApp {
       let filename: string;
       let bytes: Uint8Array;
       let demoWorkbookId: string | null = null;
+      let demoRefs: { inputRefs: string[]; outputRefs: string[] } | null = null;
       const contentType = c.req.header("content-type") ?? "";
       if (contentType.includes("multipart/form-data")) {
         const body = await c.req.parseBody();
@@ -237,14 +238,20 @@ export function createApp(deps: AppDeps): EngineApp {
         demoWorkbookId = demo.id;
         filename = demo.filename;
         bytes = new Uint8Array(await readFile(demo.path));
+        // Demo workbooks whose benchmark-manifest entry pins I/O refs get the curated fields
+        // (same clean app as Replay/Benchmark) instead of the full /inspect heuristic.
+        if (demo.inputRefs && demo.outputRefs) demoRefs = { inputRefs: demo.inputRefs, outputRefs: demo.outputRefs };
       }
       if (bytes.byteLength === 0) return jsonError(c, 400, "Empty workbook file");
 
       let inspect: InspectResponse;
       try {
-        // Enrich right after validation: globally unique field ids (inputs + outputs) and
-        // enum options inferred from lookup tables. The result still satisfies the schema.
-        inspect = InspectResponseSchema.parse(enrichInspectResponse(InspectResponseSchema.parse(await oracle.inspect(filename, bytes))));
+        // Curate to the manifest-pinned refs first (demo workbooks only), then enrich:
+        // globally unique field ids (inputs + outputs) and enum options inferred from lookup
+        // tables. The result still satisfies the schema.
+        let raw = InspectResponseSchema.parse(await oracle.inspect(filename, bytes));
+        if (demoRefs) raw = curateInspectRefs(raw, demoRefs.inputRefs, demoRefs.outputRefs);
+        inspect = InspectResponseSchema.parse(enrichInspectResponse(raw));
       } catch (err) {
         return jsonError(c, oracleStatus(err), err instanceof Error ? err.message : "Oracle inspect failed");
       }
