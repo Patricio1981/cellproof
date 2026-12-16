@@ -66,6 +66,7 @@ function NodeCard({
       data-testid={`node-${node.nodeId}`}
       data-pruned={pruned ? "true" : undefined}
       data-winner={isWinner ? "true" : undefined}
+      data-slot="node-card"
       className={`flex w-56 shrink-0 flex-col gap-1 rounded-lg border bg-white p-2 text-left transition ${border} ${
         pruned ? "opacity-50 hover:opacity-80" : ""
       }`}
@@ -155,6 +156,7 @@ function RaceCard({ run }: { run: RunState }) {
   return (
     <section
       className="grid grid-cols-1 gap-3 rounded-lg border border-stone-200 bg-white p-3 sm:grid-cols-2"
+      data-slot="tournament-summary"
       aria-label="Tournament vs Single-shot"
     >
       <div className="rounded-lg border-l-4 border-emerald-600 bg-emerald-50/50 p-2.5">
@@ -208,6 +210,7 @@ function Inspector({ run, node, onClose }: { run: RunState; node: TreeNode; onCl
   return (
     <aside
       className="flex max-h-[80vh] w-full flex-col gap-3 overflow-y-auto rounded-lg border border-stone-200 bg-white p-3 lg:w-[460px]"
+      data-slot="node-inspector"
       aria-label="Node inspector"
     >
       <div className="flex items-start justify-between">

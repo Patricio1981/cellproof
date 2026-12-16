@@ -24,11 +24,12 @@ const STATUS_STYLES: Record<HudStatus, string> = {
 
 function Metric({ label, value, title }: { label: string; value: string; title?: string }) {
   return (
-    <div className="flex flex-col leading-tight" title={title}>
-      <span className="text-[10px] uppercase tracking-wider text-stone-500">{label}</span>
+    <div className="flex flex-col leading-tight" title={title} data-slot="hud-metric">
+      <span className="text-[10px] uppercase tracking-wider text-stone-500" data-slot="hud-metric-label">{label}</span>
       <span
         className="font-mono text-sm tabular-nums text-stone-900"
         data-testid={`hud-${label.toLowerCase().replace(/[^a-z]+/g, "-")}`}
+        data-slot="hud-metric-value"
       >
         {value}
       </span>
@@ -60,12 +61,13 @@ export function Hud({ status, isRecordedReplay, calls, cumulative, apiKey, onApi
     <header
       className="sticky top-0 z-30 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-stone-200 bg-white/95 px-4 py-2 backdrop-blur-sm"
       aria-label="Nexus Auto Telemetry HUD"
+      data-slot="hud"
     >
       <div className="flex items-center gap-2.5">
         <BrandMark />
         <div className="flex flex-col leading-tight">
-          <span className="text-sm font-semibold tracking-tight text-stone-900">CellProof</span>
-          <span className="text-[11px] text-stone-500">Verified Excel → Web App</span>
+          <span className="text-sm font-semibold tracking-tight text-stone-900" data-slot="hud-brand">CellProof</span>
+          <span className="text-[11px] text-stone-500" data-slot="hud-subtitle">Verified Excel → Web App</span>
         </div>
       </div>
 
@@ -73,6 +75,7 @@ export function Hud({ status, isRecordedReplay, calls, cumulative, apiKey, onApi
         <span
           className={`rounded px-2 py-0.5 text-xs font-semibold ${STATUS_STYLES[status]}`}
           data-testid="hud-status"
+          data-slot="status-badge"
         >
           {status}
         </span>
@@ -81,6 +84,7 @@ export function Hud({ status, isRecordedReplay, calls, cumulative, apiKey, onApi
             className="rounded border border-amber-400 bg-amber-50 px-2 py-0.5 font-mono text-xs font-bold tracking-wide text-amber-900"
             title="This run is a recorded capture of a real live run, replayed because live inference is unavailable. It is not happening now."
             data-testid="hud-recorded-replay"
+            data-slot="replay-badge"
           >
             RECORDED REPLAY
           </span>
@@ -92,6 +96,7 @@ export function Hud({ status, isRecordedReplay, calls, cumulative, apiKey, onApi
           <span
             className="rounded-full border border-stone-200 bg-stone-50 px-2.5 py-0.5 font-mono text-[11px] text-stone-600"
             data-testid="hud-idle-ready"
+            data-slot="hud-idle-pill"
           >
             Fireworks Nexus Auto · Ready
           </span>
@@ -108,6 +113,7 @@ export function Hud({ status, isRecordedReplay, calls, cumulative, apiKey, onApi
                   key={model}
                   className="rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-mono text-xs text-stone-700"
                   data-testid="hud-model-chip"
+                  data-slot="hud-model-chip"
                 >
                   {model} ×{count}
                 </span>
@@ -158,6 +164,7 @@ export function Hud({ status, isRecordedReplay, calls, cumulative, apiKey, onApi
           onClick={() => setKeyOpen(true)}
           className="rounded border border-stone-300 bg-white px-2 py-1 text-xs text-stone-700 hover:border-stone-400 hover:bg-stone-50"
           title="Bring your own Fireworks API key"
+          data-slot="hud-button"
         >
           {apiKey ? "API Key (BYOK) ✓" : "API Key (BYOK)"}
         </button>
@@ -165,6 +172,7 @@ export function Hud({ status, isRecordedReplay, calls, cumulative, apiKey, onApi
           type="button"
           onClick={onOpenBenchmark}
           className="rounded border border-stone-300 bg-white px-2 py-1 text-xs text-stone-700 hover:border-stone-400 hover:bg-stone-50"
+          data-slot="hud-button"
         >
           Benchmark
         </button>

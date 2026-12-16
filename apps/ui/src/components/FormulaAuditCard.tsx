@@ -25,7 +25,7 @@ function Chip({ name, tone, title }: { name: string; tone: "green" | "amber" | "
 export function FormulaAuditCard({ audit }: { audit: FormulaAudit }) {
   const blocking = isAuditBlocking(audit);
   return (
-    <section className="rounded-lg border border-stone-200 bg-white p-3" aria-label="Formula Audit">
+    <section className="rounded-lg border border-stone-200 bg-white p-3" aria-label="Formula Audit" data-slot="formula-audit">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-stone-900">Formula Audit</h3>
         <span className={`text-xs font-medium ${blocking ? "text-rose-700" : "text-emerald-700"}`}>

@@ -17,6 +17,7 @@ export function CertificateCard({
     <section
       className={`rounded-lg border p-3 ${verified ? "border-emerald-300 bg-emerald-50/60" : "border-rose-300 bg-rose-50/60"}`}
       aria-label="Verification Certificate"
+      data-slot="certificate-card"
     >
       <h3 className="text-sm font-semibold text-stone-900">Verification Certificate</h3>
       {verified ? (

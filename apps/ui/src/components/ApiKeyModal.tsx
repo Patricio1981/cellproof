@@ -20,6 +20,7 @@ export function ApiKeyModal({ initialKey, onSave, onClose }: ApiKeyModalProps) {
     >
       <div
         className="w-full max-w-md rounded-xl border border-stone-200 bg-white p-5 text-stone-900 shadow-2xl"
+        data-slot="api-key-modal"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="byok-title" className="text-lg font-semibold text-stone-900">

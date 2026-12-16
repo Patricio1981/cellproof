@@ -31,3 +31,360 @@ dialog:modal,
 dialog::backdrop {
   overscroll-behavior: contain;
 }
+
+/* ============================================================================
+   SWISS INK — Swiss Editorial High-Contrast (locked default theme)
+   Warm bone/sandstone paper with subtle organic grain + fine linen/wood fiber,
+   crisp warm-ivory cards, 1px ink borders, ink-black header/footer/evidence
+   bento card with emerald KPIs. 100% offline (inline SVG data URIs only).
+   ============================================================================ */
+
+html[data-theme="swiss"] {
+  color-scheme: light;
+}
+
+html[data-theme="swiss"] body {
+  background-color: #E8DFCE;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.06'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.65' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='0.045'/%3E%3C/svg%3E"),
+    radial-gradient(120% 70% at 50% 0%, rgba(244, 239, 229, 0.85) 0%, rgba(244, 239, 229, 0) 62%),
+    linear-gradient(180deg, #EDE5D5 0%, #E8DFCE 48%, #E2D7C3 100%);
+  background-repeat: repeat, repeat, no-repeat, no-repeat;
+  background-size: 220px 220px, 320px 320px, 100% 100%, 100% 100%;
+  color: #1C1917;
+}
+
+/* Muted text on the warm paper background: #57534E reaches 5.77:1 on #E8DFCE (AA+).
+   Dark ink surfaces (hud, footer, evidence-card) override this below with equal or
+   higher specificity so their muted text stays light-on-dark. */
+html[data-theme="swiss"] .text-stone-500 {
+  color: #57534E;
+}
+
+html[data-theme="swiss"] [data-slot="hud"] {
+  background: #111111;
+  border-bottom: 1px solid #111111;
+  color: #FFFFFF;
+  box-shadow: none;
+}
+html[data-theme="swiss"] [data-slot="hud"] .text-stone-900,
+html[data-theme="swiss"] [data-slot="hud"] .text-stone-800,
+html[data-theme="swiss"] [data-slot="hud"] .text-stone-700 {
+  color: #FFFFFF;
+}
+html[data-theme="swiss"] [data-slot="hud"] .text-stone-600,
+html[data-theme="swiss"] [data-slot="hud"] .text-stone-500 {
+  color: #A8A29E;
+}
+html[data-theme="swiss"] [data-slot="hud"] [data-slot="hud-idle-pill"] {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.20);
+  color: #D6D3D1;
+  border-radius: 2px;
+}
+html[data-theme="swiss"] [data-slot="hud"] [data-slot="hud-model-chip"] {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #6EE7B7;
+}
+html[data-theme="swiss"] [data-slot="hud"] [data-slot="hud-metric-value"] {
+  color: #10B981;
+}
+html[data-theme="swiss"] [data-slot="hud"] [data-slot="hud-button"] {
+  background: #111111;
+  border-color: rgba(255, 255, 255, 0.30);
+  color: #FFFFFF;
+  border-radius: 2px;
+}
+html[data-theme="swiss"] [data-slot="hud"] [data-slot="hud-button"]:hover {
+  background: #10B981;
+  border-color: #10B981;
+  color: #111111;
+}
+html[data-theme="swiss"] [data-slot="status-badge"] {
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #10B981;
+}
+/* Idle badge is the stone/ink-toned variant: give it a dark ink pill instead of
+   inheriting the white HUD .text-stone-700 override (#F5F5F4 on #262626 > 12:1). */
+html[data-theme="swiss"] [data-slot="hud"] [data-slot="status-badge"].text-stone-700 {
+  background: #262626;
+  border: 1px solid #525252;
+  box-shadow: none;
+  color: #F5F5F4;
+}
+
+html[data-theme="swiss"] [data-slot="stage-nav"] {
+  background: rgba(232, 223, 206, 0.94);
+  border-bottom: 1px solid #1C1917;
+}
+html[data-theme="swiss"] [data-slot="stage-tab"] {
+  color: #57534E;
+  border-radius: 0;
+}
+html[data-theme="swiss"] [data-slot="stage-tab"][data-active="true"] {
+  color: #111111;
+  border-bottom: 3px solid #111111;
+  font-weight: 700;
+}
+html[data-theme="swiss"] [data-slot="footer"] {
+  background: #111111;
+  border-top: 1px solid #111111;
+  color: #A8A29E;
+}
+
+html[data-theme="swiss"] [data-slot="hero-card"] {
+  background: #FCFBF8;
+  border: 1px solid #1C1917;
+  border-radius: 2px;
+  box-shadow: 6px 6px 0 rgba(28, 25, 23, 0.10);
+}
+html[data-theme="swiss"] [data-slot="hero-title"] {
+  font-family: var(--font-serif);
+  font-size: clamp(2.85rem, 5.2vw, 3.85rem);
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  color: #111111;
+}
+html[data-theme="swiss"] [data-slot="hero-badge"] {
+  background: #111111;
+  border-color: #111111;
+  color: #FFFFFF;
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  letter-spacing: 0.01em;
+}
+html[data-theme="swiss"] [data-slot="hero-copy"] {
+  color: #44403C;
+  font-size: 0.95rem;
+}
+html[data-theme="swiss"] [data-slot="hero-cta"] {
+  background: #111111;
+  border: 1px solid #111111;
+  color: #FFFFFF;
+  border-radius: 2px;
+}
+html[data-theme="swiss"] [data-slot="hero-cta"]:hover {
+  background: #10B981;
+  border-color: #10B981;
+  color: #111111;
+}
+html[data-theme="swiss"] [data-slot="hero-cta-secondary"] {
+  background: transparent;
+  border: 1px solid #1C1917;
+  color: #111111;
+  border-radius: 2px;
+}
+html[data-theme="swiss"] [data-slot="hero-cta-secondary"]:hover {
+  background: #111111;
+  border-color: #111111;
+  color: #FFFFFF;
+}
+
+html[data-theme="swiss"] [data-slot="evidence-card"] {
+  background: #111111;
+  border: 1px solid #111111;
+  border-radius: 2px;
+  color: #FFFFFF;
+  box-shadow: 6px 6px 0 rgba(16, 185, 129, 0.38);
+}
+html[data-theme="swiss"] [data-slot="evidence-card"] .text-stone-900,
+html[data-theme="swiss"] [data-slot="evidence-card"] .text-stone-800,
+html[data-theme="swiss"] [data-slot="evidence-card"] .text-stone-700 {
+  color: #FFFFFF;
+}
+html[data-theme="swiss"] [data-slot="evidence-card"] .text-stone-600,
+html[data-theme="swiss"] [data-slot="evidence-card"] .text-stone-500 {
+  color: #A8A29E;
+}
+html[data-theme="swiss"] [data-slot="evidence-card"] [data-slot="evidence-kicker"] {
+  color: #A7F3D0;
+}
+html[data-theme="swiss"] [data-slot="evidence-card"] [data-slot="evidence-title"] {
+  color: #FFFFFF;
+  font-size: 1.9rem;
+}
+html[data-theme="swiss"] [data-slot="evidence-card"] dl,
+html[data-theme="swiss"] [data-slot="evidence-card"] dl > div {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+html[data-theme="swiss"] [data-slot="evidence-tag"] {
+  color: #10B981;
+  font-weight: 700;
+}
+html[data-theme="swiss"] [data-slot="evidence-value"] {
+  color: #10B981;
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+html[data-theme="swiss"] [data-slot="evidence-link"] {
+  color: #A7F3D0;
+  text-decoration-color: rgba(167, 243, 208, 0.45);
+}
+html[data-theme="swiss"] [data-slot="evidence-link"]:hover {
+  color: #10B981;
+}
+
+html[data-theme="swiss"] [data-slot="demo-card"],
+html[data-theme="swiss"] [data-slot="demo-picker-card"],
+html[data-theme="swiss"] [data-slot="step-card"],
+html[data-theme="swiss"] [data-slot="compact-bar"],
+html[data-theme="swiss"] [data-slot="config-panel"],
+html[data-theme="swiss"] [data-slot="sheet-grid"],
+html[data-theme="swiss"] [data-slot="formula-audit"],
+html[data-theme="swiss"] [data-slot="app-card"],
+html[data-theme="swiss"] [data-slot="compare-card"],
+html[data-theme="swiss"] [data-slot="benchmark-kpi"],
+html[data-theme="swiss"] [data-slot="benchmark-table"],
+html[data-theme="swiss"] [data-slot="certificate-card"],
+html[data-theme="swiss"] [data-slot="cell-inspector"],
+html[data-theme="swiss"] [data-slot="lineage-panel"],
+html[data-theme="swiss"] [data-slot="empty-card"],
+html[data-theme="swiss"] [data-slot="benchmark-empty"],
+html[data-theme="swiss"] [data-slot="node-card"],
+html[data-theme="swiss"] [data-slot="tournament-summary"],
+html[data-theme="swiss"] [data-slot="node-inspector"],
+html[data-theme="swiss"] [data-slot="api-key-modal"] {
+  border: 1px solid #1C1917;
+  border-radius: 2px;
+  background-color: #FCFBF8;
+  color: #1C1917;
+}
+html[data-theme="swiss"] [data-slot="demo-card"]:hover {
+  border-color: #111111;
+  box-shadow: 4px 4px 0 #1C1917;
+  transform: translate(-1px, -1px);
+}
+html[data-theme="swiss"] [data-slot="node-card"][data-winner="true"] {
+  border-color: #1C1917;
+  box-shadow: 3px 3px 0 rgba(16, 185, 129, 0.55);
+}
+html[data-theme="swiss"] [data-slot="input-group"],
+html[data-theme="swiss"] [data-slot="config-item"] {
+  background-color: #F7F4EC;
+  border-color: #D6CFC0;
+  border-radius: 2px;
+}
+html[data-theme="swiss"] [data-slot="output-card"] {
+  background-color: #FCFBF8;
+  border: 1px solid #1C1917;
+  border-radius: 2px;
+  color: #1C1917;
+}
+html[data-theme="swiss"] [data-slot="output-card"][data-primary="true"] {
+  box-shadow: inset 3px 0 0 #10B981;
+}
+html[data-theme="swiss"] [data-slot="output-card"][data-selected="true"] {
+  box-shadow: inset 3px 0 0 #B45309;
+}
+html[data-theme="swiss"] [data-slot="output-card"][data-primary="true"] [data-slot="output-value"] {
+  color: #065F46;
+}
+html[data-theme="swiss"] [data-slot="output-value"] {
+  color: #1C1917;
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+html[data-theme="swiss"] [data-slot="app-shell"] select,
+html[data-theme="swiss"] [data-slot="app-shell"] input:not([type="checkbox"]):not([type="radio"]),
+html[data-theme="swiss"] [data-slot="app-shell"] textarea {
+  background-color: #FCFBF8;
+  border-color: #1C1917;
+  border-radius: 2px;
+  color: #1C1917;
+}
+
+html[data-theme="swiss"] [data-slot="demo-category"],
+html[data-theme="swiss"] [data-slot="step-number"] {
+  color: #047857;
+  font-weight: 700;
+}
+html[data-theme="swiss"] [data-slot="demos-heading"] {
+  font-family: var(--font-serif);
+  font-size: 1.4rem;
+  color: #111111;
+}
+html[data-theme="swiss"] [data-slot="run-button"],
+html[data-theme="swiss"] [data-slot="compare-button"],
+html[data-theme="swiss"] [data-slot="demo-load-button"] {
+  background: #111111;
+  border-radius: 2px;
+  color: #FFFFFF;
+}
+html[data-theme="swiss"] [data-slot="run-button"]:hover,
+html[data-theme="swiss"] [data-slot="compare-button"]:hover,
+html[data-theme="swiss"] [data-slot="demo-load-button"]:hover {
+  background: #10B981;
+  color: #111111;
+}
+html[data-theme="swiss"] [data-slot="replay-button"] {
+  background: transparent;
+  border: 1px solid #1C1917;
+  color: #111111;
+  border-radius: 2px;
+}
+html[data-theme="swiss"] [data-slot="replay-button"]:hover {
+  background: #111111;
+  border-color: #111111;
+  color: #FFFFFF;
+}
+html[data-theme="swiss"] [data-slot="benchmark-title"],
+html[data-theme="swiss"] [data-slot="app-title"] {
+  color: #111111;
+}
+html[data-theme="swiss"] [data-slot="benchmark-kpi-value"] {
+  color: #047857;
+  font-family: var(--font-mono);
+}
+
+/* High-contrast Swiss SheetGrid */
+html[data-theme="swiss"] [data-slot="sheet-grid"] {
+  background-color: #FCFBF8;
+  border-color: #1C1917;
+}
+html[data-theme="swiss"] [data-slot="sheet-grid"] thead th,
+html[data-theme="swiss"] [data-slot="sheet-grid"] tbody th {
+  background-color: #F1ECE0;
+  color: #44403C;
+  border-color: #D6CFC0;
+}
+html[data-theme="swiss"] [data-slot="sheet-grid"] td {
+  background-color: #FCFBF8;
+  color: #1C1917;
+  border-color: #E7E0D2;
+}
+html[data-theme="swiss"] [data-slot="sheet-grid"] td[data-role="input"] {
+  background-color: #EFF6FF;
+  color: #1E3A8A;
+}
+html[data-theme="swiss"] [data-slot="sheet-grid"] td[data-role="output"] {
+  background-color: #ECFDF5;
+  color: #065F46;
+}
+html[data-theme="swiss"] [data-slot="sheet-grid"] td[data-lineage="true"] {
+  background-color: #FFFBEB;
+}
+html[data-theme="swiss"] [data-slot="formula-bar"] {
+  background-color: #F1ECE0;
+  border-color: #D6CFC0;
+  color: #1C1917;
+}
+
+/* High-contrast Swiss benchmark table */
+html[data-theme="swiss"] [data-slot="benchmark-table"] thead {
+  background-color: #F1ECE0;
+  color: #44403C;
+}
+html[data-theme="swiss"] [data-slot="benchmark-table"] th,
+html[data-theme="swiss"] [data-slot="benchmark-table"] td {
+  border-color: #D6CFC0;
+}
+html[data-theme="swiss"] [data-slot="benchmark-table"] tbody tr:nth-child(odd) {
+  background-color: #FCFBF8;
+}
+html[data-theme="swiss"] [data-slot="benchmark-table"] tbody tr:nth-child(even) {
+  background-color: #F7F3EA;
+}

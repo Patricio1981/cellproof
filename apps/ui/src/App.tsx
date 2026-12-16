@@ -209,7 +209,7 @@ export function App({ api = defaultApi }: { api?: StudioApi }) {
   const canResume = !!run.error?.recoverable && !run.isRecordedReplay && activeStreamRef.current !== null;
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="flex min-h-full flex-col" data-slot="app-shell">
       <Hud
         status={status}
         isRecordedReplay={run.isRecordedReplay}
@@ -220,7 +220,7 @@ export function App({ api = defaultApi }: { api?: StudioApi }) {
         onOpenBenchmark={() => setStage(4)}
       />
 
-      <nav className="border-b border-stone-200 bg-white" role="tablist" aria-label="Stages">
+      <nav className="border-b border-stone-200 bg-white" role="tablist" aria-label="Stages" data-slot="stage-nav">
         <div className="mx-auto flex w-full max-w-7xl gap-1 overflow-x-auto px-4 pt-2">
           {STAGES.map((s) => (
             <button
@@ -228,6 +228,8 @@ export function App({ api = defaultApi }: { api?: StudioApi }) {
               type="button"
               role="tab"
               aria-selected={stage === s.id}
+              data-slot="stage-tab"
+              data-active={stage === s.id ? "true" : undefined}
               onClick={() => setStage(s.id)}
               className={`whitespace-nowrap px-3 py-2 text-sm ${
                 stage === s.id
@@ -281,7 +283,7 @@ export function App({ api = defaultApi }: { api?: StudioApi }) {
         {stage === 4 && <Stage4Benchmark fetchReport={fetchReport} />}
       </main>
 
-      <footer className="border-t border-stone-200 bg-white px-4 py-2 text-[11px] text-stone-500">
+      <footer className="border-t border-stone-200 bg-white px-4 py-2 text-[11px] text-stone-500" data-slot="footer">
         <div className="mx-auto w-full max-w-7xl">
           CellProof · equivalence is always stated against LibreOffice Calc as the oracle · telemetry values are shown
           exactly as reported by Fireworks Nexus (N/A when not reported).

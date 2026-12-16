@@ -63,6 +63,7 @@ function InputControl({
         <input
           id={id}
           type="checkbox"
+          data-slot="input-control"
           checked={value?.kind === "boolean" ? value.value : false}
           onChange={(e) => onChange({ kind: "boolean", value: e.target.checked })}
         />
@@ -77,6 +78,7 @@ function InputControl({
       <select
         id={id}
         className={cls}
+        data-slot="input-control"
         value={value?.kind === "string" ? value.value : ""}
         onChange={(e) => onChange(e.target.value === "" ? { kind: "empty" } : { kind: "string", value: e.target.value })}
       >
@@ -94,6 +96,7 @@ function InputControl({
       <input
         id={id}
         className={cls}
+        data-slot="input-control"
         inputMode="decimal"
         value={text}
         min={spec?.min}
@@ -111,6 +114,7 @@ function InputControl({
       <input
         id={id}
         className={cls}
+        data-slot="input-control"
         value={value?.kind === "string" ? value.value : value ? formatCellValue(value) : ""}
         onChange={(e) => onChange(e.target.value === "" && spec?.allowEmpty ? { kind: "empty" } : { kind: "string", value: e.target.value })}
       />
@@ -252,7 +256,7 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
 
   if (!completed || !inspect) {
     return (
-      <div className="rounded-lg border border-stone-200 bg-white p-8 text-center text-sm text-stone-500">
+      <div className="rounded-lg border border-stone-200 bg-white p-8 text-center text-sm text-stone-500" data-slot="empty-card">
         The verified app appears here once a tournament run completes.
       </div>
     );
@@ -314,7 +318,7 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
   const debugTrace = selectedOutputId ? (result?.trace[selectedOutputId] ?? []) : [];
 
   return (
-    <div className="grid min-h-0 gap-3 lg:grid-cols-2">
+    <div className="grid min-h-0 gap-3 lg:grid-cols-2" data-slot="stage3">
       {/* Left: read-only original workbook with deterministic lineage */}
       <div className="flex min-w-0 flex-col gap-2">
         <p className="text-xs text-stone-500">
@@ -340,6 +344,7 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
             ref={lineageRef}
             className="rounded-lg border border-amber-200 bg-amber-50/60 p-3"
             aria-label="Why this value?"
+            data-slot="lineage-panel"
           >
             <h3 className="text-sm font-semibold text-amber-900">
               Why this value? — {labelFor(selectedCard)}
@@ -421,13 +426,13 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
 
       {/* Right: fixed React shell driven by uiConfig + live calculate() */}
       <div className="flex min-w-0 flex-col gap-3">
-        <section className="rounded-lg border border-stone-200 bg-white p-3" aria-label="Verified app">
-          <h2 className="font-serif text-2xl leading-tight text-stone-900">{ui.title}</h2>
+        <section className="rounded-lg border border-stone-200 bg-white p-3" aria-label="Verified app" data-slot="app-card">
+          <h2 className="font-serif text-2xl leading-tight text-stone-900" data-slot="app-title">{ui.title}</h2>
           <p className="text-sm text-stone-500">{ui.description}</p>
 
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             {ui.inputGroups.map((group) => (
-              <fieldset key={group.groupName} className="rounded-lg border border-stone-200 bg-stone-50/60 p-2">
+              <fieldset key={group.groupName} className="rounded-lg border border-stone-200 bg-stone-50/60 p-2" data-slot="input-group">
                 <legend className="px-1 text-[11px] font-medium uppercase tracking-wider text-stone-500">
                   {group.groupName}
                 </legend>
@@ -465,7 +470,9 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
                   type="button"
                   onClick={() => setSelectedOutputId(card.outputId)}
                   data-testid={`output-card-${card.outputId}`}
+                  data-slot="output-card"
                   data-primary={primary ? "true" : undefined}
+                  data-selected={selected ? "true" : undefined}
                   className={`rounded-lg border p-3 text-left transition ${
                     selected ? "border-amber-400 bg-amber-50 ring-2 ring-amber-200" : base
                   } ${primary ? "sm:col-span-2" : ""}`}
@@ -486,6 +493,7 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
                       primary ? "text-2xl font-bold text-emerald-800" : "text-lg font-semibold text-stone-900"
                     }`}
                     data-testid={`output-value-${card.outputId}`}
+                    data-slot="output-value"
                   >
                     {result ? formatDisplayValue(value, ui.formatting[card.outputId]) : "…"}
                   </span>
@@ -496,13 +504,14 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
           </div>
         </section>
 
-        <section className="rounded-lg border border-stone-200 bg-white p-3" aria-label="Compare Live vs LibreOffice">
+        <section className="rounded-lg border border-stone-200 bg-white p-3" aria-label="Compare Live vs LibreOffice" data-slot="compare-card">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={runCompare}
               disabled={liveBusy || !result}
               className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+              data-slot="compare-button"
             >
               {liveBusy ? "Comparing…" : "Compare Live vs LibreOffice"}
             </button>

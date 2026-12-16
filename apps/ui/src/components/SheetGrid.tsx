@@ -61,11 +61,12 @@ export function SheetGrid({
   const selectedCell = selected ? cellMap.get(`${selected.row}:${selected.col}`) : undefined;
 
   return (
-    <div className="flex h-full max-h-full min-h-0 flex-col overflow-hidden rounded-lg border border-stone-200 bg-white" aria-label={label}>
+    <div className="flex h-full max-h-full min-h-0 flex-col overflow-hidden rounded-lg border border-stone-200 bg-white" aria-label={label} data-slot="sheet-grid">
       {/* Formula bar */}
       <div
         className="flex items-center gap-2 border-b border-stone-200 bg-stone-50 px-2 py-1.5 font-mono text-xs text-stone-700"
         data-testid="formula-bar"
+        data-slot="formula-bar"
       >
         <span className="min-w-24 rounded border border-stone-200 bg-white px-2 py-0.5 text-stone-700">
           {selected ? toCellRef(sheet.name, selected.row, selected.col) : "—"}

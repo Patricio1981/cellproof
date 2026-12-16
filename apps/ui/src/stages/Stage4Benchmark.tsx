@@ -102,9 +102,9 @@ function SummaryCard({
 }) {
   const accent = { emerald: "border-t-emerald-600", stone: "border-t-stone-400", amber: "border-t-amber-500" }[tone];
   return (
-    <div className={`rounded-lg border border-stone-200 border-t-2 ${accent} bg-white p-4`} data-testid="benchmark-kpi">
-      <p className="text-[11px] font-mono uppercase tracking-wider text-stone-500">{title}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-stone-900">{value}</p>
+    <div className={`rounded-lg border border-stone-200 border-t-2 ${accent} bg-white p-4`} data-testid="benchmark-kpi" data-slot="benchmark-kpi">
+      <p className="text-[11px] font-mono uppercase tracking-wider text-stone-500" data-slot="benchmark-kpi-label">{title}</p>
+      <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-stone-900" data-slot="benchmark-kpi-value">{value}</p>
       <p className="mt-1 text-xs leading-relaxed text-stone-500">{detail}</p>
     </div>
   );
@@ -157,6 +157,7 @@ export function BenchmarkTable({ report }: { report: BenchmarkReport }) {
       <div
         className="rounded-lg border border-stone-200 bg-white p-8 text-center text-sm text-stone-500"
         data-testid="benchmark-empty"
+        data-slot="benchmark-empty"
       >
         No benchmark results have been recorded yet. Results appear here only after real runs complete — nothing is
         estimated.
@@ -164,7 +165,7 @@ export function BenchmarkTable({ report }: { report: BenchmarkReport }) {
     );
   }
   return (
-    <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white">
+    <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white" data-slot="benchmark-table">
       <table className="w-full border-collapse text-left text-xs" aria-label="Benchmark results">
         <thead className="sticky top-0 z-10 bg-stone-50 text-stone-700">
           <tr>
@@ -248,8 +249,8 @@ export function Stage4Benchmark({ fetchReport }: Stage4Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="border-b border-stone-200 pb-3">
-        <h2 className="font-serif text-2xl leading-tight text-stone-900">
+      <div className="border-b border-stone-200 pb-3" data-slot="benchmark-header">
+        <h2 className="font-serif text-2xl leading-tight text-stone-900" data-slot="benchmark-title">
           Benchmark — Single-shot vs Nexus Tournament
         </h2>
         <p className="mt-1 text-sm text-stone-600">Paired metrics on the same oracle cases per workbook. Failures are reported as-is.</p>
