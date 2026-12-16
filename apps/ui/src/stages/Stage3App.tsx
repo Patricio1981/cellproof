@@ -11,12 +11,16 @@ import { SheetGrid } from "../components/SheetGrid";
 import { CertificateCard } from "../components/CertificateCard";
 import { createCalculator, type Calculator } from "../lib/calculator";
 import {
+  explainExcelError,
   formatCellValue,
   formatDisplayValue,
   formatMs,
   oracleLabel,
   parseCellRef,
+  parseNumericInput,
   refToKey,
+  testedNumberRange,
+  workbookErrorHint,
   type CellKey,
 } from "../lib/cells";
 import { buildBreadcrumb, computeLineage, type LineageValueSource } from "../lib/lineage";
@@ -40,17 +44,31 @@ const SOURCE_LABELS: Record<LineageValueSource, string> = {
   not_captured: "Not captured by oracle",
 };
 
+/** Text shown in a numeric field for a stored value (never the "(empty)" placeholder). */
+function numberFieldText(value: CellValue | undefined): string {
+  if (value?.kind === "number") return String(value.value);
+  if (value?.kind === "string") return value.value;
+  return "";
+}
+
 function InputControl({
   spec,
   fieldId,
   value,
   onChange,
+  tested,
 }: {
   spec: InputFieldSpec | undefined;
   fieldId: string;
   value: CellValue | undefined;
   onChange: (v: CellValue) => void;
+  /** Numeric range exercised by the certificate's cases, when known. */
+  tested?: { min: number; max: number } | null;
 }) {
+  // What the user actually typed in a numeric field (e.g. "1,000") alongside the value it
+  // produced, so editing stays fluid while the stored value is normalized (1000). A value that
+  // changes from outside (e.g. reset to defaults) no longer matches and the draft is dropped.
+  const [draft, setDraft] = useState<{ text: string; value: CellValue } | null>(null);
   const label = spec?.label ?? fieldId;
   const id = `input-${fieldId}`;
   const cls =
@@ -91,23 +109,48 @@ function InputControl({
       </select>
     );
   } else if (type === "number") {
-    const text = value?.kind === "number" ? String(value.value) : value?.kind === "string" ? value.value : "";
+    const text =
+      draft && value && JSON.stringify(draft.value) === JSON.stringify(value) ? draft.text : numberFieldText(value);
+    const invalid = value?.kind === "string";
+    const outside =
+      !!tested && value?.kind === "number" && (value.value < tested.min || value.value > tested.max);
     control = (
-      <input
-        id={id}
-        className={cls}
-        data-slot="input-control"
-        inputMode="decimal"
-        value={text}
-        min={spec?.min}
-        max={spec?.max}
-        onChange={(e) => {
-          const raw = e.target.value;
-          if (raw.trim() === "") return onChange({ kind: "empty" });
-          const n = Number(raw);
-          onChange(Number.isFinite(n) && /^\s*[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?\s*$/.test(raw) ? { kind: "number", value: n } : { kind: "string", value: raw });
-        }}
-      />
+      <>
+        <input
+          id={id}
+          className={`${cls} ${invalid ? "border-rose-400" : ""}`}
+          data-slot="input-control"
+          inputMode="decimal"
+          aria-invalid={invalid ? true : undefined}
+          aria-describedby={invalid ? `${id}-invalid` : undefined}
+          value={text}
+          min={spec?.min}
+          max={spec?.max}
+          onChange={(e) => {
+            const raw = e.target.value;
+            const parsed = parseNumericInput(raw);
+            // Non-numeric text is kept as a string so the app mirrors the workbook (#VALUE!).
+            const next: CellValue =
+              parsed.kind === "invalid" ? { kind: "string", value: raw } : parsed.kind === "empty" ? { kind: "empty" } : parsed;
+            setDraft({ text: raw, value: next });
+            onChange(next);
+          }}
+        />
+        {invalid && (
+          <p id={`${id}-invalid`} role="alert" className="text-[11px] text-rose-700" data-testid={`invalid-number-${fieldId}`}>
+            &ldquo;{value.value}&rdquo; is not a number. Use digits like 1000 or 1,250.50; the workbook would treat this as text.
+          </p>
+        )}
+        {outside && tested && (
+          <span
+            className="self-start rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-800"
+            data-testid={`outside-domain-${fieldId}`}
+            title={`Verification covered ${tested.min} to ${tested.max} for this input.`}
+          >
+            Outside tested domain
+          </span>
+        )}
+      </>
     );
   } else {
     control = (
@@ -115,8 +158,15 @@ function InputControl({
         id={id}
         className={cls}
         data-slot="input-control"
-        value={value?.kind === "string" ? value.value : value ? formatCellValue(value) : ""}
+        // Never render the "(empty)" placeholder as the field's text.
+        value={value === undefined || value.kind === "empty" ? "" : value.kind === "string" ? value.value : formatCellValue(value)}
         onChange={(e) => onChange(e.target.value === "" && spec?.allowEmpty ? { kind: "empty" } : { kind: "string", value: e.target.value })}
+        onBlur={(e) => {
+          const raw = e.target.value;
+          const trimmed = raw.trim();
+          if (trimmed === raw) return;
+          onChange(trimmed === "" && spec?.allowEmpty ? { kind: "empty" } : { kind: "string", value: trimmed });
+        }}
       />
     );
   }
@@ -278,6 +328,9 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
 
   const ui = artifact.uiConfig;
   const { inputKeys, outputKeys } = roleKeys(config);
+  const testedRanges = new Map(
+    completed.certificate.testedDomainSummary.map((d) => [d.inputId, testedNumberRange(d.testedRangeOrValues)]),
+  );
   const tolerance = completed.certificate.tolerance;
 
   const compareRows = live
@@ -443,6 +496,7 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
                       fieldId={fid}
                       spec={specsById.get(fid)}
                       value={inputs[fid]}
+                      tested={specsById.get(fid)?.valueType === "number" ? (testedRanges.get(fid) ?? null) : null}
                       onChange={(v) => setInputs((prev) => ({ ...prev, [fid]: v }))}
                     />
                   ))}
@@ -463,6 +517,9 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
               const selected = card.outputId === selectedOutputId;
               const primary = isPrimary(card);
               const label = labelFor(card);
+              const errorHelp = result && value?.kind === "error" ? explainExcelError(value.code) : null;
+              const errorHint =
+                result && value?.kind === "error" ? workbookErrorHint(inspect.sheets, card.cellRef, value.code, label) : null;
               const base = primary ? "bg-emerald-50/70 border-emerald-300" : "bg-white border-stone-200 hover:border-stone-300";
               return (
                 <button
@@ -497,6 +554,16 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
                   >
                     {result ? formatDisplayValue(value, ui.formatting[card.outputId]) : "…"}
                   </span>
+                  {errorHelp && (
+                    <span className="block text-xs text-rose-800" data-testid={`error-explanation-${card.outputId}`}>
+                      {errorHelp}
+                    </span>
+                  )}
+                  {errorHint && (
+                    <span className="block text-[11px] text-stone-600" data-testid={`error-hint-${card.outputId}`}>
+                      Workbook note: {errorHint}
+                    </span>
+                  )}
                   <span className="text-[10px] text-amber-700/80">Why this value?</span>
                 </button>
               );

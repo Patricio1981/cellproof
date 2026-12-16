@@ -147,6 +147,9 @@ function tsconfigJson(): string {
           module: "ESNext",
           moduleResolution: "Bundler",
           strict: false,
+          // Needed so discriminated unions (`NumRes`, `CellValue`) narrow on `ok` / `kind`
+          // checks; without it `tsc --noEmit` rejects typical generated candidates.
+          strictNullChecks: true,
           skipLibCheck: true,
           noEmit: true,
         },
@@ -285,7 +288,29 @@ interface AppField {
   enumOptions: string[];
   allowEmpty: boolean;
   initial: CellValue;
+  /** Numeric range actually exercised by the certificate's cases, or null when unknown. */
+  tested: { min: number; max: number } | null;
 }
+
+/** Parses the `numbers in [min, max]` part of a certificate `testedRangeOrValues` string. */
+export function testedNumberRange(testedRangeOrValues: string | undefined): { min: number; max: number } | null {
+  const m = /numbers in \[\s*([^,\]]+?)\s*,\s*([^\]]+?)\s*\]/.exec(testedRangeOrValues ?? "");
+  if (!m) return null;
+  const min = Number(m[1]);
+  const max = Number(m[2]);
+  return Number.isFinite(min) && Number.isFinite(max) && min <= max ? { min, max } : null;
+}
+
+/** Short business explanations for Excel error codes (shown next to, never instead of, the code). */
+export const EXCEL_ERROR_EXPLANATIONS: Readonly<Record<string, string>> = Object.freeze({
+  "#N/A": "No match found: a lookup value is not in its table.",
+  "#VALUE!": "Wrong kind of value: text was used where a number is expected.",
+  "#DIV/0!": "Division by zero: a divisor is 0 or empty.",
+  "#NUM!": "Invalid number: the calculation has no valid numeric result for these inputs.",
+  "#REF!": "Broken reference: the formula points to a cell that no longer exists.",
+  "#NAME?": "Unknown function or name in the formula.",
+  "#NULL!": "Ranges in the formula do not intersect.",
+});
 
 interface AppCard {
   outputId: string;
@@ -295,9 +320,15 @@ interface AppCard {
   format: { displayStyle: string; currencySymbol?: string; decimals?: number } | null;
 }
 
-function buildAppData(input: ExportInput): { fields: AppField[]; groups: { name: string; fieldIds: string[] }[]; cards: AppCard[] } {
+function buildAppData(input: ExportInput): {
+  fields: AppField[];
+  groups: { name: string; fieldIds: string[] }[];
+  cards: AppCard[];
+  errorHelp: Record<string, string>;
+} {
   const ui = input.artifact.uiConfig;
   const firstCase = input.suite[0];
+  const domain = new Map(input.certificate.testedDomainSummary.map((d) => [d.inputId, d]));
   let fields: AppField[];
   if (input.inputs && input.inputs.length > 0) {
     fields = input.inputs.map((spec) => ({
@@ -308,14 +339,15 @@ function buildAppData(input: ExportInput): { fields: AppField[]; groups: { name:
       enumOptions: spec.enumOptions ?? [],
       allowEmpty: spec.allowEmpty,
       initial: spec.defaultValue,
+      tested: spec.valueType === "number" ? testedNumberRange(domain.get(spec.id)?.testedRangeOrValues) : null,
     }));
   } else {
-    const domain = new Map(input.certificate.testedDomainSummary.map((d) => [d.inputId, d]));
     fields = Object.entries(firstCase?.inputs ?? {}).map(([id, value]) => {
       const d = domain.get(id);
       const valueType: InputFieldSpec["valueType"] =
         d?.valueType ?? (value.kind === "number" ? "number" : value.kind === "boolean" ? "boolean" : "string");
-      return { id, label: id, cellRef: d?.cellRef ?? "", valueType, enumOptions: [], allowEmpty: true, initial: value };
+      const tested = valueType === "number" ? testedNumberRange(d?.testedRangeOrValues) : null;
+      return { id, label: id, cellRef: d?.cellRef ?? "", valueType, enumOptions: [], allowEmpty: true, initial: value, tested };
     });
     // An enum without the field spec has no option list: render it as free text.
     for (const f of fields) if (f.valueType === "enum") f.valueType = "string";
@@ -349,11 +381,11 @@ function buildAppData(input: ExportInput): { fields: AppField[]; groups: { name:
       format: fmt ? { displayStyle: fmt.displayStyle, currencySymbol: fmt.currencySymbol, decimals: fmt.decimals } : null,
     };
   });
-  return { fields, groups, cards };
+  return { fields, groups, cards, errorHelp: { ...EXCEL_ERROR_EXPLANATIONS } };
 }
 
 const APP_CSS = `
-:root { color-scheme: light; accent-color: #059669; --bg: #F8FAFC; --card: #FFFFFF; --line: #E2E8F0; --ink: #0F172A; --body: #334155; --muted: #64748B; --emerald: #059669; }
+:root { color-scheme: only light; accent-color: #059669; --bg: #F8FAFC; --card: #FFFFFF; --line: #E2E8F0; --ink: #0F172A; --body: #334155; --muted: #64748B; --emerald: #059669; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
 .wrap { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
@@ -386,6 +418,10 @@ button:hover { background: #F1F5F9; }
 .card-value { font-size: 1.35rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; word-break: break-word; }
 .card[data-primary="true"] .card-value { font-size: 2rem; color: #065F46; }
 .card-value.is-error { color: #BE123C; }
+.card-hint { margin-top: 4px; font-size: 0.8rem; color: #9F1239; }
+.field-note { margin-top: 4px; font-size: 0.8rem; }
+.field-note.is-invalid { color: #9F1239; }
+.badge-domain { display: inline-block; margin-top: 4px; border-radius: 999px; padding: 1px 8px; font-size: 0.75rem; font-weight: 600; background: #FFFBEB; color: #78350F; border: 1px solid #FCD34D; }
 .card-value.is-empty { color: var(--muted); font-weight: 500; }
 .calc-error { color: #9F1239; background: #FFF1F2; border: 1px solid #FDA4AF; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
 details { margin-top: 20px; }
@@ -409,7 +445,11 @@ const APP_RUNTIME = `(function () {
   var state = {};
   var controls = {};
   var valueEls = {};
+  var hintEls = {};
   var NUMBER_RE = /^[-+]?(\\d+\\.?\\d*|\\.\\d+)(e[-+]?\\d+)?$/i;
+  var GROUPED_RE = /^[-+]?\\d{1,3}(,\\d{3})+(\\.\\d*)?$/;
+  var notes = {};
+  var domainBadges = {};
 
   function clone(v) { return JSON.parse(JSON.stringify(v)); }
   function el(tag, className, text) {
@@ -434,11 +474,25 @@ const APP_RUNTIME = `(function () {
     if (v.kind === "error") return v.code;
     return "";
   }
+  /** Thousands separators are accepted and normalized: "1,000" -> 1000, "12,345.67" -> 12345.67. */
   function parseText(raw) {
     var t = raw.trim();
     if (t === "") return { kind: "empty" };
+    if (GROUPED_RE.test(t)) t = t.replace(/,/g, "");
     if (NUMBER_RE.test(t)) { var n = Number(t); if (isFinite(n)) return { kind: "number", value: n }; }
     return { kind: "string", value: raw };
+  }
+  function updateGuards(f) {
+    var note = notes[f.id];
+    var badge = domainBadges[f.id];
+    if (!note || !badge) return;
+    var v = state[f.id];
+    var invalid = !!(v && v.kind === "string");
+    note.hidden = !invalid;
+    note.textContent = invalid ? "\\u201C" + v.value + "\\u201D is not a number. Use digits like 1000 or 1,250.50; the workbook would treat this as text." : "";
+    var out = !!(f.tested && v && v.kind === "number" && (v.value < f.tested.min || v.value > f.tested.max));
+    badge.hidden = !out;
+    badge.title = f.tested ? "Verification covered " + f.tested.min + " to " + f.tested.max + " for this input." : "";
   }
   function syncControl(f) {
     var c = controls[f.id];
@@ -453,6 +507,7 @@ const APP_RUNTIME = `(function () {
       return;
     }
     c.value = textOf(v);
+    updateGuards(f);
   }
   function buildControl(f) {
     var c;
@@ -475,7 +530,17 @@ const APP_RUNTIME = `(function () {
       if (f.valueType === "number") c.setAttribute("inputmode", "decimal");
       c.addEventListener("input", function () {
         state[f.id] = f.valueType === "number" ? parseText(c.value) : (c.value === "" ? { kind: "empty" } : { kind: "string", value: c.value });
+        updateGuards(f);
         recompute();
+      });
+      c.addEventListener("change", function () {
+        var v = state[f.id];
+        if (f.valueType === "number" && v && v.kind === "number") c.value = String(v.value);
+        if (f.valueType !== "number" && v && v.kind === "string" && v.value !== v.value.trim()) {
+          state[f.id] = v.value.trim() === "" && f.allowEmpty ? { kind: "empty" } : { kind: "string", value: v.value.trim() };
+          c.value = v.value.trim();
+          recompute();
+        }
       });
     }
     c.id = "in-" + f.id;
@@ -488,7 +553,7 @@ const APP_RUNTIME = `(function () {
   }
   function formatValue(v, fmt) {
     if (!v) return { text: "missing", cls: "is-error" };
-    if (v.kind === "error") return { text: v.code, cls: "is-error" };
+    if (v.kind === "error") return { text: v.code, cls: "is-error", hint: DATA.errorHelp[v.code] || "" };
     if (v.kind === "empty") return { text: "(empty)", cls: "is-empty" };
     if (v.kind === "boolean") return { text: v.value ? "TRUE" : "FALSE", cls: "" };
     if (v.kind === "string") return { text: v.value, cls: "" };
@@ -517,7 +582,7 @@ const APP_RUNTIME = `(function () {
     } catch (e) {
       errBox.hidden = false;
       errBox.textContent = "calculate() threw: " + (e && e.message ? e.message : String(e));
-      DATA.cards.forEach(function (card) { var ve = valueEls[card.outputId]; ve.textContent = "—"; ve.className = "card-value is-error"; });
+      DATA.cards.forEach(function (card) { var ve = valueEls[card.outputId]; ve.textContent = "—"; ve.className = "card-value is-error"; hintEls[card.outputId].hidden = true; });
       return;
     }
     var outputs = (result && result.outputs) || {};
@@ -526,6 +591,9 @@ const APP_RUNTIME = `(function () {
       var ve = valueEls[card.outputId];
       ve.textContent = f.text;
       ve.className = "card-value" + (f.cls ? " " + f.cls : "");
+      var he = hintEls[card.outputId];
+      he.textContent = f.hint || "";
+      he.hidden = !f.hint;
     });
   }
   function build() {
@@ -543,6 +611,19 @@ const APP_RUNTIME = `(function () {
         if (f.cellRef) lab.appendChild(el("span", "ref", f.cellRef));
         wrap.appendChild(lab);
         wrap.appendChild(buildControl(f));
+        if (f.valueType === "number") {
+          var note = el("div", "field-note is-invalid");
+          note.setAttribute("role", "alert");
+          note.setAttribute("data-testid", "invalid-number-" + f.id);
+          note.hidden = true;
+          notes[f.id] = note;
+          wrap.appendChild(note);
+          var badge = el("span", "badge-domain", "Outside tested domain");
+          badge.setAttribute("data-testid", "outside-domain-" + f.id);
+          badge.hidden = true;
+          domainBadges[f.id] = badge;
+          wrap.appendChild(badge);
+        }
         fs.appendChild(wrap);
       });
       form.appendChild(fs);
@@ -560,6 +641,11 @@ const APP_RUNTIME = `(function () {
       v.setAttribute("aria-live", "polite");
       valueEls[card.outputId] = v;
       c.appendChild(v);
+      var hint = el("div", "card-hint");
+      hint.setAttribute("data-testid", "error-hint-" + card.outputId);
+      hint.hidden = true;
+      hintEls[card.outputId] = hint;
+      c.appendChild(hint);
       cards.appendChild(c);
     });
     document.getElementById("reset").addEventListener("click", function () {
@@ -608,6 +694,8 @@ export function generateAppHtml(input: ExportInput): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
+<meta name="darkreader-lock">
 <meta name="generator" content="CellProof">
 <title>${escapeHtml(title)} — CellProof</title>
 <style>${APP_CSS}</style>

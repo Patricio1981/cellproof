@@ -7,7 +7,7 @@
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: only light;
   accent-color: #059669;
 }
 
@@ -40,7 +40,7 @@ dialog::backdrop {
    ============================================================================ */
 
 html[data-theme="swiss"] {
-  color-scheme: light;
+  color-scheme: only light;
 }
 
 html[data-theme="swiss"] body {

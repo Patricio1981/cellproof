@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import type { InspectResponse, SheetCellPreview } from "@cellproof/contracts";
 import { SheetGrid } from "../components/SheetGrid";
 import { FormulaAuditCard, isAuditBlocking } from "../components/FormulaAuditCard";
-import { DEFAULT_DEMO_ID, DEMO_WORKBOOKS } from "../lib/demos";
+import { DEFAULT_DEMO_ID, DEMO_WORKBOOKS, NO_REPLAY_TITLE, demoHasReplay } from "../lib/demos";
 import { roleKeys, type StudioConfig } from "../lib/studioConfig";
 import { formatCellValue, formatMs, toCellRef } from "../lib/cells";
 
@@ -346,7 +346,8 @@ function ConfigPanel(props: Stage1Props & { inspect: InspectResponse; config: St
   const enabledInputs = config.inputs.filter((i) => i.enabled).length;
   const enabledOutputs = config.outputs.filter((o) => o.enabled).length;
   const canRun = !blocked && enabledInputs > 0 && enabledOutputs > 0 && !runBusy;
-  const highlightReplay = quotaExhausted && !hasApiKey;
+  const replayAvailable = demoHasReplay(loadedDemoId);
+  const highlightReplay = quotaExhausted && !hasApiKey && replayAvailable;
 
   const setInput = (id: string, patch: Partial<StudioConfig["inputs"][number]>) =>
     onConfigChange({ ...config, inputs: config.inputs.map((i) => (i.id === id ? { ...i, ...patch } : i)) });
@@ -388,12 +389,12 @@ function ConfigPanel(props: Stage1Props & { inspect: InspectResponse; config: St
 
         <button
           type="button"
-          disabled={!loadedDemoId || runBusy}
+          disabled={!replayAvailable || runBusy}
           onClick={onReplay}
           title={
-            loadedDemoId
+            replayAvailable
               ? "Replays a real live run that was recorded earlier. It is clearly labeled as a recording."
-              : "Recorded replays exist only for the preloaded demo workbooks."
+              : NO_REPLAY_TITLE
           }
           data-slot="replay-button"
           className={`w-full rounded-lg border px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50 ${
@@ -408,6 +409,11 @@ function ConfigPanel(props: Stage1Props & { inspect: InspectResponse; config: St
           <p className="text-xs text-amber-800">
             The shared server quota is exhausted. Add your own API key (BYOK) for a live run, or replay a recorded
             live run — it will be labeled RECORDED REPLAY.
+          </p>
+        )}
+        {quotaExhausted && !hasApiKey && !replayAvailable && (
+          <p className="text-xs text-amber-800">
+            The shared server quota is exhausted. Add your own API key (BYOK) for a live run. {NO_REPLAY_TITLE}
           </p>
         )}
       </div>

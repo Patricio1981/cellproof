@@ -211,3 +211,84 @@ export function oracleLabel(oracleVersion: string | null | undefined): string {
 export function matchesStatement(oracleVersion: string | null | undefined): string {
   return `Matches ${oracleLabel(oracleVersion)}`;
 }
+
+// ---------------------------------------------------------------------------
+// Input guardrails (Stage 3)
+
+const PLAIN_NUMBER = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i;
+const GROUPED_NUMBER = /^[-+]?\d{1,3}(,\d{3})+(\.\d*)?$/;
+
+/**
+ * Parses what a user typed into a numeric field. Thousands separators are accepted
+ * (`1,000` → 1000, `12,345.67` → 12345.67). Returns `empty` for blank text and `invalid`
+ * (keeping the raw text) for anything that is not a number.
+ */
+export function parseNumericInput(
+  raw: string,
+): { kind: "number"; value: number } | { kind: "empty" } | { kind: "invalid"; text: string } {
+  let t = raw.trim();
+  if (t === "") return { kind: "empty" };
+  if (GROUPED_NUMBER.test(t)) t = t.replace(/,/g, "");
+  if (PLAIN_NUMBER.test(t)) {
+    const n = Number(t);
+    if (Number.isFinite(n)) return { kind: "number", value: n };
+  }
+  return { kind: "invalid", text: raw };
+}
+
+/** Parses the `numbers in [min, max]` part of a certificate `testedRangeOrValues` string. */
+export function testedNumberRange(testedRangeOrValues: string | null | undefined): { min: number; max: number } | null {
+  const m = /numbers in \[\s*([^,\]]+?)\s*,\s*([^\]]+?)\s*\]/.exec(testedRangeOrValues ?? "");
+  if (!m) return null;
+  const min = Number(m[1]);
+  const max = Number(m[2]);
+  return Number.isFinite(min) && Number.isFinite(max) && min <= max ? { min, max } : null;
+}
+
+/** Short business explanations for Excel error codes (shown next to, never instead of, the code). */
+export const EXCEL_ERROR_EXPLANATIONS: Readonly<Record<string, string>> = Object.freeze({
+  "#N/A": "No match found: a lookup value is not in its table.",
+  "#VALUE!": "Wrong kind of value: text was used where a number is expected.",
+  "#DIV/0!": "Division by zero: a divisor is 0 or empty.",
+  "#NUM!": "Invalid number: the calculation has no valid numeric result for these inputs.",
+  "#REF!": "Broken reference: the formula points to a cell that no longer exists.",
+  "#NAME?": "Unknown function or name in the formula.",
+  "#NULL!": "Ranges in the formula do not intersect.",
+});
+
+export function explainExcelError(code: string): string | null {
+  return EXCEL_ERROR_EXPLANATIONS[code] ?? null;
+}
+
+/**
+ * A workbook note that helps explain an error in `cellRef`: first a text cell on the same row
+ * (other than the row's caption `label`), otherwise any text cell in the workbook that mentions
+ * the exact error code (e.g. "Orders below 100 hit the #N/A tier trap").
+ */
+export function workbookErrorHint(
+  sheets: readonly { name: string; cells: readonly { row: number; col: number; cachedValue: CellValue }[] }[],
+  cellRef: string,
+  code: string,
+  label: string,
+): string | null {
+  const parsed = parseCellRef(cellRef);
+  const coord = parsed ? parseA1(parsed.address) : null;
+  const caption = label.trim().replace(/:\s*$/, "").toLowerCase();
+  const text = (v: CellValue) => (v.kind === "string" ? v.value.trim() : "");
+  if (parsed && coord) {
+    const sheet = sheets.find((s) => s.name.toLowerCase() === parsed.sheet.toLowerCase());
+    const sameRow = (sheet?.cells ?? [])
+      .filter((c) => c.row === coord.row && c.col !== coord.col)
+      .sort((a, b) => a.col - b.col)
+      .map((c) => text(c.cachedValue))
+      .filter((t) => t !== "" && t.replace(/:\s*$/, "").toLowerCase() !== caption);
+    if (sameRow[0]) return sameRow[0];
+  }
+  for (const sheet of sheets) {
+    for (const c of sheet.cells) {
+      const t = text(c.cachedValue);
+      if (t !== code && t.includes(code)) return t;
+    }
+  }
+  return null;
+}

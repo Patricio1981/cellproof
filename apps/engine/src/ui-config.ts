@@ -6,18 +6,33 @@ import type { GeneratedUiConfig, InputFieldSpec, OutputFieldSpec } from "@cellpr
 
 type Formatting = GeneratedUiConfig["formatting"][string];
 
+/**
+ * Explicit currency symbol of a number format, or `null`. Only an actual symbol counts:
+ * `[$€-407]` / `[$USD-409]` → the bracketed symbol; `$`, `\$`, `"€"`, `£`, `¥` in the body.
+ * A bare locale tag such as `[$-409]`, a color like `[Red]`, or unit text (`0.0 "kg"`) is not money.
+ */
+export function currencySymbolOf(fmt: string): string | null {
+  for (const m of fmt.matchAll(/\[\$([^\]-]*)(?:-[0-9A-Fa-f]+)?\]/g)) {
+    const sym = m[1]?.trim();
+    if (sym) return sym;
+  }
+  const body = fmt.replace(/\[[^\]]*\]/g, "");
+  return /[$€£¥]/.exec(body)?.[0] ?? null;
+}
+
 export function formattingFor(o: OutputFieldSpec): Formatting {
   const fmt = o.numberFormat ?? "";
   if (o.valueType === "boolean") return { displayStyle: "boolean" };
   if (o.valueType === "string") return { displayStyle: "text" };
   if (fmt.includes("%")) {
-    const decimals = /\.(0+)%/.exec(fmt)?.[1]?.length ?? 0;
+    // Not anchored to `%`: LibreOffice writes e.g. `0.00\ %` (escaped space before the sign).
+    const decimals = /\.(0+)/.exec(fmt)?.[1]?.length ?? 0;
     return { displayStyle: "percent", decimals };
   }
-  const currency = /[$€£¥]/.exec(fmt)?.[0];
-  if (currency || /currency|\[\$/i.test(fmt)) {
+  const currency = currencySymbolOf(fmt);
+  if (currency) {
     const decimals = /\.(0+)/.exec(fmt)?.[1]?.length ?? 2;
-    return { displayStyle: "currency", currencySymbol: currency ?? "$", decimals };
+    return { displayStyle: "currency", currencySymbol: currency, decimals };
   }
   if (/^#,##0$|^0$/.test(fmt)) return { displayStyle: "integer", decimals: 0 };
   const decimals = /\.(0+)/.exec(fmt)?.[1]?.length;

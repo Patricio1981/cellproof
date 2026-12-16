@@ -30,6 +30,7 @@ import { DEFAULT_SEED, NEXUS_ENDPOINT, type EngineConfig } from "./config.js";
 import { resolveDemoWorkbook } from "./demo-workbooks.js";
 import { MISSING_OUTPUT_PLACEHOLDER, RUNTIME_ERROR_PLACEHOLDER, compareWithGuard, toWireCellValue } from "./evaluator.js";
 import { buildExportZip } from "./exporter.js";
+import { enrichInspectResponse } from "./inspect-enrich.js";
 import type { LlmClient } from "./nexus-client.js";
 import { OracleError, type OracleClient } from "./oracle-client.js";
 import { ServerKeyRateLimiter } from "./rate-limit.js";
@@ -241,7 +242,9 @@ export function createApp(deps: AppDeps): EngineApp {
 
       let inspect: InspectResponse;
       try {
-        inspect = InspectResponseSchema.parse(await oracle.inspect(filename, bytes));
+        // Enrich right after validation: globally unique field ids (inputs + outputs) and
+        // enum options inferred from lookup tables. The result still satisfies the schema.
+        inspect = InspectResponseSchema.parse(enrichInspectResponse(InspectResponseSchema.parse(await oracle.inspect(filename, bytes))));
       } catch (err) {
         return jsonError(c, oracleStatus(err), err instanceof Error ? err.message : "Oracle inspect failed");
       }

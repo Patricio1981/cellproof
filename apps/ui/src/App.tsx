@@ -3,7 +3,7 @@ import type { InspectResponse } from "@cellproof/contracts";
 import * as defaultApi from "./lib/api";
 import { ApiError } from "./lib/api";
 import type { DecodedEvent } from "./lib/sse";
-import { DEFAULT_DEMO_ID } from "./lib/demos";
+import { DEFAULT_DEMO_ID, demoHasReplay } from "./lib/demos";
 import { hudStatus, initialRunState, runReducer } from "./lib/runState";
 import { buildStartRunRequest, configFromInspect, type StudioConfig } from "./lib/studioConfig";
 import { Hud } from "./components/Hud";
@@ -157,7 +157,8 @@ export function App({ api = defaultApi }: { api?: StudioApi }) {
   };
 
   const startReplay = async () => {
-    if (!loadedDemoId) return;
+    // Only demos with a recorded run have a replay; others would 404.
+    if (!loadedDemoId || !demoHasReplay(loadedDemoId)) return;
     abortRef.current?.abort();
     const ctrl = new AbortController();
     abortRef.current = ctrl;
