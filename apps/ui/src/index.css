@@ -35,7 +35,7 @@ dialog::backdrop {
 /* ============================================================================
    SWISS INK — Swiss Editorial High-Contrast (locked default theme)
    Warm bone/sandstone paper with subtle organic grain + fine linen/wood fiber,
-   crisp warm-ivory cards, 1px ink borders, ink-black header/footer/evidence
+   warm parchment cards, 1px ink borders, ink-black header/footer/evidence
    bento card with emerald KPIs. 100% offline (inline SVG data URIs only).
    ============================================================================ */
 
@@ -135,7 +135,7 @@ html[data-theme="swiss"] [data-slot="footer"] {
 }
 
 html[data-theme="swiss"] [data-slot="hero-card"] {
-  background: #FCFBF8;
+  background: #F4EDE0;
   border: 1px solid #1C1917;
   border-radius: 2px;
   box-shadow: 6px 6px 0 rgba(28, 25, 23, 0.10);
@@ -250,7 +250,7 @@ html[data-theme="swiss"] [data-slot="node-inspector"],
 html[data-theme="swiss"] [data-slot="api-key-modal"] {
   border: 1px solid #1C1917;
   border-radius: 2px;
-  background-color: #FCFBF8;
+  background-color: #F4EDE0;
   color: #1C1917;
 }
 html[data-theme="swiss"] [data-slot="demo-card"]:hover {
@@ -264,12 +264,12 @@ html[data-theme="swiss"] [data-slot="node-card"][data-winner="true"] {
 }
 html[data-theme="swiss"] [data-slot="input-group"],
 html[data-theme="swiss"] [data-slot="config-item"] {
-  background-color: #F7F4EC;
+  background-color: #ECE3D2;
   border-color: #D6CFC0;
   border-radius: 2px;
 }
 html[data-theme="swiss"] [data-slot="output-card"] {
-  background-color: #FCFBF8;
+  background-color: #F4EDE0;
   border: 1px solid #1C1917;
   border-radius: 2px;
   color: #1C1917;
@@ -291,7 +291,7 @@ html[data-theme="swiss"] [data-slot="output-value"] {
 html[data-theme="swiss"] [data-slot="app-shell"] select,
 html[data-theme="swiss"] [data-slot="app-shell"] input:not([type="checkbox"]):not([type="radio"]),
 html[data-theme="swiss"] [data-slot="app-shell"] textarea {
-  background-color: #FCFBF8;
+  background-color: #F8F3E8;
   border-color: #1C1917;
   border-radius: 2px;
   color: #1C1917;
@@ -340,19 +340,20 @@ html[data-theme="swiss"] [data-slot="benchmark-kpi-value"] {
   font-family: var(--font-mono);
 }
 
+
 /* High-contrast Swiss SheetGrid */
 html[data-theme="swiss"] [data-slot="sheet-grid"] {
-  background-color: #FCFBF8;
+  background-color: #F8F3E8;
   border-color: #1C1917;
 }
 html[data-theme="swiss"] [data-slot="sheet-grid"] thead th,
 html[data-theme="swiss"] [data-slot="sheet-grid"] tbody th {
-  background-color: #F1ECE0;
+  background-color: #ECE3D2;
   color: #44403C;
   border-color: #D6CFC0;
 }
 html[data-theme="swiss"] [data-slot="sheet-grid"] td {
-  background-color: #FCFBF8;
+  background-color: #F8F3E8;
   color: #1C1917;
   border-color: #E7E0D2;
 }
@@ -368,14 +369,14 @@ html[data-theme="swiss"] [data-slot="sheet-grid"] td[data-lineage="true"] {
   background-color: #FFFBEB;
 }
 html[data-theme="swiss"] [data-slot="formula-bar"] {
-  background-color: #F1ECE0;
+  background-color: #ECE3D2;
   border-color: #D6CFC0;
   color: #1C1917;
 }
 
 /* High-contrast Swiss benchmark table */
 html[data-theme="swiss"] [data-slot="benchmark-table"] thead {
-  background-color: #F1ECE0;
+  background-color: #ECE3D2;
   color: #44403C;
 }
 html[data-theme="swiss"] [data-slot="benchmark-table"] th,
@@ -383,8 +384,15 @@ html[data-theme="swiss"] [data-slot="benchmark-table"] td {
   border-color: #D6CFC0;
 }
 html[data-theme="swiss"] [data-slot="benchmark-table"] tbody tr:nth-child(odd) {
-  background-color: #FCFBF8;
+  background-color: #F4EDE0;
 }
 html[data-theme="swiss"] [data-slot="benchmark-table"] tbody tr:nth-child(even) {
-  background-color: #F7F3EA;
+  background-color: #ECE3D2;
+}
+
+html[data-theme="swiss"] [data-slot="dropzone"] {
+  background-color: #ECE3D2;
+  border: 1px solid #1C1917;
+  border-radius: 2px;
+  color: #1C1917;
 }
