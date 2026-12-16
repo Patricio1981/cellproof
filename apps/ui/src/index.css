@@ -396,3 +396,24 @@ html[data-theme="swiss"] [data-slot="dropzone"] {
   border-radius: 2px;
   color: #1C1917;
 }
+
+/* Print Quote (Stage 3): print only the verified app card + certificate, on plain paper. */
+@media print {
+  [data-slot="hud"],
+  [data-slot="stage-nav"],
+  [data-slot="footer"] {
+    display: none !important;
+  }
+  html,
+  body,
+  html[data-theme="swiss"] body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #000000;
+  }
+  [data-slot="app-card"],
+  [data-slot="certificate-card"] {
+    break-inside: avoid;
+    box-shadow: none !important;
+  }
+}

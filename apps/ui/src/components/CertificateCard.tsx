@@ -1,6 +1,8 @@
 import type { VerificationCertificate } from "@cellproof/contracts";
 import { formatInt, matchesStatement } from "../lib/cells";
 
+const CATEGORY_ORDER = ["normal", "boundary", "fuzz", "invalid"] as const;
+
 export function certificateHeadline(cert: VerificationCertificate): string {
   return `${matchesStatement(cert.oracleVersion)} — Verified on ${cert.heldOutCases} unseen held-out cases (seed ${cert.seed})`;
 }
@@ -28,11 +30,22 @@ export function CertificateCard({
         <p className="mt-1 text-sm font-semibold text-rose-800">No verified implementation found</p>
       )}
       <p className="mt-1 text-xs text-stone-700">{certificate.honestStatement}</p>
+      <p className="mt-1 text-[11px] text-stone-600" data-testid="certificate-scope">
+        Verification covers the {formatInt(certificate.casesExecuted)} oracle cases sampled within the tested input
+        domain listed below ({CATEGORY_ORDER.map((c) => `${formatInt(certificate.casesByCategory[c] ?? 0)} ${c}`).join(" / ")}) —
+        not every possible input.
+      </p>
 
       <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-stone-700 sm:grid-cols-3">
         <div>
           <dt className="inline text-stone-500">Cases executed: </dt>
           <dd className="inline">{formatInt(certificate.casesExecuted)}</dd>
+        </div>
+        <div data-testid="certificate-categories">
+          <dt className="inline text-stone-500">Normal / boundary / fuzz / invalid: </dt>
+          <dd className="inline tabular-nums">
+            {CATEGORY_ORDER.map((c) => formatInt(certificate.casesByCategory[c] ?? 0)).join(" / ")}
+          </dd>
         </div>
         <div>
           <dt className="inline text-stone-500">Train / held-out: </dt>

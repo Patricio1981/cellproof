@@ -3,6 +3,7 @@ import {
   compareCellValues,
   type CalculateResult,
   type CellValue,
+  type GeneratedUiConfig,
   type InputFieldSpec,
   type InspectResponse,
   type VerifyLiveResponse,
@@ -24,9 +25,11 @@ import {
   type CellKey,
 } from "../lib/cells";
 import { buildBreadcrumb, computeLineage, type LineageValueSource } from "../lib/lineage";
-import { pickPrimaryOutputId, resolveOutputLabel } from "../lib/outputLabels";
+import { curateOutputCards, pickPrimaryOutputId, resolveOutputLabel } from "../lib/outputLabels";
 import { pickIntermediates, type RunState } from "../lib/runState";
 import { defaultInputValues, roleKeys, type StudioConfig } from "../lib/studioConfig";
+
+type OutputCard = GeneratedUiConfig["outputCards"][number];
 
 export interface Stage3Props {
   inspect: InspectResponse | null;
@@ -216,6 +219,8 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
   );
   const [liveBusy, setLiveBusy] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
+  /** True while a Compare Live was triggered by "Why this value?" on stale inputs. */
+  const [autoRefreshing, setAutoRefreshing] = useState(false);
   const calcRef = useRef<Calculator | null>(null);
   const seqRef = useRef(0);
   const lineageRef = useRef<HTMLElement>(null);
@@ -360,20 +365,89 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
     const snapshot = { ...inputs };
     try {
       const response = await verifyLive(completed.runId, snapshot);
+      if (!response || typeof response !== "object") throw new Error("Compare Live returned no result.");
       setLive({ response, inputs: snapshot, at: new Date() });
     } catch (err) {
       setLiveError((err as Error).message);
     } finally {
       setLiveBusy(false);
+      setAutoRefreshing(false);
+    }
+  };
+
+  // "Why this value?" must reflect the inputs on screen: when they moved away from the values
+  // the lineage was computed for, refresh it via Compare Live. On failure the stale-trace banner
+  // and the error stay visible (honest fallback).
+  const selectOutput = (outputId: string) => {
+    setSelectedOutputId(outputId);
+    if (inputsDifferFromTrace && result && completed.runId && !liveBusy) {
+      setAutoRefreshing(true);
+      void runCompare();
     }
   };
 
   const debugTrace = selectedOutputId ? (result?.trace[selectedOutputId] ?? []) : [];
+  const curated = curateOutputCards(ui.outputCards, labelFor, isPrimary);
+
+  const renderCard = (card: OutputCard) => {
+    const value = result?.outputs[card.outputId];
+    const selected = card.outputId === selectedOutputId;
+    const primary = isPrimary(card);
+    const label = labelFor(card);
+    const errorHelp = result && value?.kind === "error" ? explainExcelError(value.code) : null;
+    const errorHint =
+      result && value?.kind === "error" ? workbookErrorHint(inspect.sheets, card.cellRef, value.code, label) : null;
+    const base = primary ? "bg-emerald-50/70 border-emerald-300" : "bg-white border-stone-200 hover:border-stone-300";
+    return (
+      <button
+        key={card.outputId}
+        type="button"
+        onClick={() => selectOutput(card.outputId)}
+        data-testid={`output-card-${card.outputId}`}
+        data-slot="output-card"
+        data-primary={primary ? "true" : undefined}
+        data-selected={selected ? "true" : undefined}
+        className={`rounded-lg border p-3 text-left transition ${
+          selected ? "border-amber-400 bg-amber-50 ring-2 ring-amber-200" : base
+        } ${primary ? "sm:col-span-2" : ""}`}
+        title="Why this value? Click to trace its lineage"
+      >
+        <span
+          className={`block ${
+            primary ? "text-[11px] font-medium uppercase tracking-wider text-emerald-800" : "text-xs text-stone-500"
+          }`}
+        >
+          {label}
+          <CellRefTag label={label} cellRef={card.cellRef} />
+        </span>
+        <span
+          className={`block font-mono tabular-nums ${
+            primary ? "text-2xl font-bold text-emerald-800" : "text-lg font-semibold text-stone-900"
+          }`}
+          data-testid={`output-value-${card.outputId}`}
+          data-slot="output-value"
+        >
+          {result ? formatDisplayValue(value, ui.formatting[card.outputId]) : "…"}
+        </span>
+        {errorHelp && (
+          <span className="block text-xs text-rose-800" data-testid={`error-explanation-${card.outputId}`}>
+            {errorHelp}
+          </span>
+        )}
+        {errorHint && (
+          <span className="block text-[11px] text-stone-600" data-testid={`error-hint-${card.outputId}`}>
+            Workbook note: {errorHint}
+          </span>
+        )}
+        <span className="text-[10px] text-amber-700/80 print:hidden">Why this value?</span>
+      </button>
+    );
+  };
 
   return (
-    <div className="grid min-h-0 gap-3 lg:grid-cols-2" data-slot="stage3">
+    <div className="grid min-h-0 gap-3 lg:grid-cols-2 print:block" data-slot="stage3">
       {/* Left: read-only original workbook with deterministic lineage */}
-      <div className="flex min-w-0 flex-col gap-2">
+      <div className="flex min-w-0 flex-col gap-2 print:hidden">
         <p className="text-xs text-stone-500">
           Original workbook (read-only). Click an output card to trace its upstream cells through the oracle&apos;s
           dependency graph.
@@ -409,6 +483,15 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
                 ? `${oracleName} for the inputs sent at the last Compare Live (${live?.at.toLocaleTimeString("en-US")})`
                 : `${oracleName} for the workbook's default inputs`}
             </p>
+            {autoRefreshing && liveBusy && (
+              <p
+                role="status"
+                data-testid="lineage-refreshing"
+                className="mt-2 rounded-lg border border-sky-200 bg-sky-50 px-2 py-1 text-xs text-sky-900"
+              >
+                Refreshing with LibreOffice…
+              </p>
+            )}
             {inputsDifferFromTrace && (
               <div
                 role="status"
@@ -480,8 +563,26 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
       {/* Right: fixed React shell driven by uiConfig + live calculate() */}
       <div className="flex min-w-0 flex-col gap-3">
         <section className="rounded-lg border border-stone-200 bg-white p-3" aria-label="Verified app" data-slot="app-card">
-          <h2 className="font-serif text-2xl leading-tight text-stone-900" data-slot="app-title">{ui.title}</h2>
-          <p className="text-sm text-stone-500">{ui.description}</p>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="font-serif text-2xl leading-tight text-stone-900" data-slot="app-title">{ui.title}</h2>
+              <p className="text-sm text-stone-500">{ui.description}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="shrink-0 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-800 hover:border-stone-400 hover:bg-stone-50 print:hidden"
+              data-testid="print-quote"
+            >
+              Print Quote
+            </button>
+          </div>
+
+          {curated.primary && (
+            <div className="mt-3 grid" data-testid="primary-kpi">
+              {renderCard(curated.primary)}
+            </div>
+          )}
 
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             {ui.inputGroups.map((group) => (
@@ -511,67 +612,21 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
             </p>
           )}
 
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            {ui.outputCards.map((card) => {
-              const value = result?.outputs[card.outputId];
-              const selected = card.outputId === selectedOutputId;
-              const primary = isPrimary(card);
-              const label = labelFor(card);
-              const errorHelp = result && value?.kind === "error" ? explainExcelError(value.code) : null;
-              const errorHint =
-                result && value?.kind === "error" ? workbookErrorHint(inspect.sheets, card.cellRef, value.code, label) : null;
-              const base = primary ? "bg-emerald-50/70 border-emerald-300" : "bg-white border-stone-200 hover:border-stone-300";
-              return (
-                <button
-                  key={card.outputId}
-                  type="button"
-                  onClick={() => setSelectedOutputId(card.outputId)}
-                  data-testid={`output-card-${card.outputId}`}
-                  data-slot="output-card"
-                  data-primary={primary ? "true" : undefined}
-                  data-selected={selected ? "true" : undefined}
-                  className={`rounded-lg border p-3 text-left transition ${
-                    selected ? "border-amber-400 bg-amber-50 ring-2 ring-amber-200" : base
-                  } ${primary ? "sm:col-span-2" : ""}`}
-                  title="Why this value? Click to trace its lineage"
-                >
-                  <span
-                    className={`block ${
-                      primary
-                        ? "text-[11px] font-medium uppercase tracking-wider text-emerald-800"
-                        : "text-xs text-stone-500"
-                    }`}
-                  >
-                    {label}
-                    <CellRefTag label={label} cellRef={card.cellRef} />
-                  </span>
-                  <span
-                    className={`block font-mono tabular-nums ${
-                      primary ? "text-2xl font-bold text-emerald-800" : "text-lg font-semibold text-stone-900"
-                    }`}
-                    data-testid={`output-value-${card.outputId}`}
-                    data-slot="output-value"
-                  >
-                    {result ? formatDisplayValue(value, ui.formatting[card.outputId]) : "…"}
-                  </span>
-                  {errorHelp && (
-                    <span className="block text-xs text-rose-800" data-testid={`error-explanation-${card.outputId}`}>
-                      {errorHelp}
-                    </span>
-                  )}
-                  {errorHint && (
-                    <span className="block text-[11px] text-stone-600" data-testid={`error-hint-${card.outputId}`}>
-                      Workbook note: {errorHint}
-                    </span>
-                  )}
-                  <span className="text-[10px] text-amber-700/80">Why this value?</span>
-                </button>
-              );
-            })}
+          <div className="mt-3 grid gap-2 sm:grid-cols-2" data-testid="output-cards">
+            {curated.featured.map(renderCard)}
           </div>
+
+          {curated.technical.length > 0 && (
+            <details className="mt-3 rounded-lg border border-stone-200 bg-stone-50/60 p-2" data-testid="technical-outputs">
+              <summary className="cursor-pointer text-xs font-medium text-stone-600">
+                Technical &amp; intermediate cells ({curated.technical.length})
+              </summary>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">{curated.technical.map(renderCard)}</div>
+            </details>
+          )}
         </section>
 
-        <section className="rounded-lg border border-stone-200 bg-white p-3" aria-label="Compare Live vs LibreOffice" data-slot="compare-card">
+        <section className="rounded-lg border border-stone-200 bg-white p-3 print:hidden" aria-label="Compare Live vs LibreOffice" data-slot="compare-card">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"

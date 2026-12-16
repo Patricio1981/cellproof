@@ -381,7 +381,9 @@ function buildAppData(input: ExportInput): {
       format: fmt ? { displayStyle: fmt.displayStyle, currencySymbol: fmt.currencySymbol, decimals: fmt.decimals } : null,
     };
   });
-  return { fields, groups, cards, errorHelp: { ...EXCEL_ERROR_EXPLANATIONS } };
+  // The headline KPI leads the outputs panel so it is visible (and printed) first.
+  const ordered = [...cards.filter((c) => c.primary), ...cards.filter((c) => !c.primary)];
+  return { fields, groups, cards: ordered, errorHelp: { ...EXCEL_ERROR_EXPLANATIONS } };
 }
 
 const APP_CSS = `
@@ -434,6 +436,16 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line
 th { background: #F1F5F9; color: var(--body); }
 .warnings li { color: #78350F; }
 footer { margin-top: 32px; color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); padding-top: 16px; }
+.header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.print-btn { flex-shrink: 0; font-weight: 600; }
+@media print {
+  body { background: #FFFFFF; }
+  .wrap { max-width: none; padding: 0; }
+  .no-print, #reset, .print-btn { display: none !important; }
+  .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .panel { box-shadow: none; break-inside: avoid; }
+  .card { break-inside: avoid; }
+}
 `;
 
 /** Runtime: builds the form and cards from APP_DATA using DOM APIs + textContent only. */
@@ -648,6 +660,8 @@ const APP_RUNTIME = `(function () {
       c.appendChild(hint);
       cards.appendChild(c);
     });
+    var printBtn = document.getElementById("print-quote");
+    if (printBtn) printBtn.addEventListener("click", function () { window.print(); });
     document.getElementById("reset").addEventListener("click", function () {
       resetState();
       DATA.fields.forEach(syncControl);
@@ -702,9 +716,12 @@ export function generateAppHtml(input: ExportInput): string {
 </head>
 <body>
 <div class="wrap">
-<header>
+<header class="header-row">
+<div>
 <h1>${escapeHtml(title)}</h1>
 <p>${escapeHtml(ui.description || `Standalone calculator generated from ${input.workbookFilename}`)}</p>
+</div>
+<button type="button" id="print-quote" class="print-btn" data-testid="print-quote">Print Quote</button>
 </header>
 ${badges}
 ${unverifiedHtml}

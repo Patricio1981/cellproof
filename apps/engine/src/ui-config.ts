@@ -39,6 +39,29 @@ export function formattingFor(o: OutputFieldSpec): Formatting {
   return decimals !== undefined ? { displayStyle: "decimal", decimals } : { displayStyle: "decimal" };
 }
 
+/** One title word: acronyms and alphanumeric codes (`b2b`, `fy27`, `VAT`) are upper-cased, others Title Cased. */
+function titleWord(word: string): string {
+  if (/\d/.test(word) && /[a-z]/i.test(word)) return word.toUpperCase();
+  if (word.length > 1 && word === word.toUpperCase() && /[A-Z]/.test(word)) return word;
+  return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
+/**
+ * Human app title from a workbook filename: `b2b-print-quote-hero.xlsx` → `B2B Print Quote`,
+ * `easel_fy27_budget.xlsx` → `Easel FY27 Budget`. Drops the extension and trailing `-hero` /
+ * `-demo` slug suffixes; falls back to `Calculator` when nothing is left.
+ */
+export function humanizeWorkbookTitle(workbookName: string): string {
+  const base = workbookName
+    .replace(/^.*[\\/]/, "")
+    .replace(/\.(xlsx|xlsm|xls)$/i, "")
+    .trim();
+  const words = base.split(/[-_\s]+/).filter((w) => w !== "");
+  while (words.length > 1 && /^(hero|demo)$/i.test(words[words.length - 1]!)) words.pop();
+  const title = words.map(titleWord).join(" ").trim();
+  return title || "Calculator";
+}
+
 export function buildUiConfig(
   workbookName: string,
   inputs: InputFieldSpec[],
@@ -51,7 +74,7 @@ export function buildUiConfig(
     list.push(i.id);
     groups.set(sheet, list);
   }
-  const title = workbookName.replace(/\.(xlsx|xlsm|xls)$/i, "").replace(/[-_]+/g, " ").trim() || "Calculator";
+  const title = humanizeWorkbookTitle(workbookName);
   const formatting: GeneratedUiConfig["formatting"] = {};
   for (const o of outputs) formatting[o.id] = formattingFor(o);
   return {

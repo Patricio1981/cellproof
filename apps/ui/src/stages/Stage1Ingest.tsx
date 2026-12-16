@@ -248,8 +248,8 @@ function Hero(props: Stage1Props) {
               Turn any Excel workbook into a verified web app.
             </h1>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-stone-600" data-slot="hero-copy">
-              HyperFormula runs your spreadsheet&apos;s formulas inside an engine. CellProof gives you a standalone app
-              and dependency-free code you own, with the tests that prove it matches.
+              Upload any business Excel workbook and get a verified, offline-ready web calculator—tested case by case
+              against real LibreOffice Calc before you ship.
             </p>
           </div>
 

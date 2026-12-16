@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DivergenceTable } from "../components/DivergenceTable";
 import { formatInt, formatMs, oracleLabel } from "../lib/cells";
 import {
@@ -132,6 +132,35 @@ function NodeCard({
   );
 }
 
+/**
+ * Why the single-shot baseline did not verify, so a `0/80` never stands unexplained: the
+ * headline counterexample, else the prune reason, else a format/export failure (the candidate
+ * produced no comparable output at all).
+ */
+export function singleShotFailureReason(node: TreeNode | undefined, verified: boolean, hasResult: boolean): string | null {
+  const ev = node?.evaluation;
+  if (verified) return null;
+  const failed = ev ? ev.status !== "verified" : hasResult;
+  if (!failed) return null;
+  const prefix = ev?.status === "sandbox_error" ? "Sandbox error — " : "";
+  const reason =
+    ev?.headlineCounterexample?.trim() || node?.prunedReason?.trim() || "Format/export error";
+  return `${prefix}${reason}`;
+}
+
+/** Whole seconds elapsed since `startMs`, re-rendering once per second while `active`. */
+function useElapsedSeconds(active: boolean, startMs: number | null): number {
+  const [now, setNow] = useState(() => Date.now());
+  const [fallbackStart] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [active]);
+  return Math.max(0, Math.floor((now - (startMs ?? fallbackStart)) / 1000));
+}
+
 function RaceCard({ run }: { run: RunState }) {
   const tournamentNodes = run.nodeOrder.map((id) => run.nodes[id]).filter((n): n is TreeNode => !!n && n.track === "tournament");
   const singleNode = run.nodeOrder.map((id) => run.nodes[id]).find((n) => n?.track === "single_shot");
@@ -152,6 +181,7 @@ function RaceCard({ run }: { run: RunState }) {
   const ssVerified =
     singleNode?.evaluation?.status === "verified" ||
     (ss ? ss.divergencesCount === 0 && ss.passedCases === ss.totalCases : false);
+  const ssFailure = singleShotFailureReason(singleNode, ssVerified, !!ss);
 
   return (
     <section
@@ -191,6 +221,15 @@ function RaceCard({ run }: { run: RunState }) {
         <p className="text-xs text-stone-500">
           {ss ? `Model: ${servedModelLabel(ss.servedModel)}` : ""} {ss ? (ssVerified ? "· 0 divergences" : "· Not verified") : ""}
         </p>
+        {ssFailure && (
+          <p
+            className="mt-1 truncate whitespace-nowrap rounded border border-rose-300 bg-rose-50 px-1.5 py-0.5 font-mono text-[11px] text-rose-800"
+            title={ssFailure}
+            data-testid="single-shot-failure-reason"
+          >
+            Why it failed: {ssFailure}
+          </p>
+        )}
       </div>
     </section>
   );
@@ -294,6 +333,12 @@ function Inspector({ run, node, onClose }: { run: RunState; node: TreeNode; onCl
 
 export function Stage2Tournament({ run, onOpenApp, onResume }: Stage2Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Live run still waiting on the oracle's cases or the first evaluated candidate.
+  const waitingLive =
+    run.phase === "running" &&
+    !run.isRecordedReplay &&
+    (!run.oracle || !Object.values(run.nodes).some((n) => n.evaluation !== null));
+  const elapsedSec = useElapsedSeconds(waitingLive, run.clientStartedAtMs);
 
   if (run.phase === "idle") {
     return (
@@ -411,9 +456,16 @@ export function Stage2Tournament({ run, onOpenApp, onResume }: Stage2Props) {
             );
           })}
 
+          {waitingLive && (
+            <p className="text-xs tabular-nums text-sky-800" role="status" data-testid="live-waiting">
+              Generating oracle cases in LibreOffice &amp; running Nexus candidates…{" "}
+              <span data-testid="live-elapsed">{elapsedSec}s elapsed</span>
+            </p>
+          )}
           {run.phase === "running" && (
-            <p className="text-xs tabular-nums text-sky-700">
-              Streaming live events… {formatInt(run.calls.length)} Nexus calls so far.
+            <p className="text-xs tabular-nums text-sky-700" data-testid="stream-status">
+              {run.isRecordedReplay ? "Replaying recorded run…" : "Streaming live events…"}{" "}
+              {formatInt(run.calls.length)} Nexus calls so far.
             </p>
           )}
           {run.schemaWarnings.length > 0 && (

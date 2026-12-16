@@ -1,6 +1,6 @@
 # CellProof
 
-CellProof turns a business `.xlsx` spreadsheet into an executable oracle (LibreOffice Calc on Modal), runs a speculative tournament on Fireworks Nexus (`model: 'auto'`), and produces a verified web app. Across the 10-workbook benchmark it verifies **8/10** workbooks with **0 divergences** over 80–106 adversarial test cases each, versus **2/10** for single-shot generation.
+CellProof turns a business `.xlsx` spreadsheet into an executable oracle (LibreOffice Calc on Modal), runs a speculative tournament on Fireworks Nexus (`model: 'auto'`), and produces a verified web app. Across the 10-workbook benchmark it verifies **8/10** workbooks with **0 divergences** over 80–106 adversarial test cases each, versus **2/10** for single-shot generation. At the case level, on the 9 workbooks both tracks can be compared on (excluding the `#NAME?`-guarded one), the tournament passes **99.4%** of oracle cases (**853/858**) versus **93.4%** (**801/858**) for single-shot.
 
 > HyperFormula runs your spreadsheet's formulas inside an engine. CellProof gives you a standalone app and dependency-free code you own, with the tests that prove it matches.
 
@@ -21,13 +21,13 @@ The UI is the **Light Editorial Studio UI** with 1-click entry: **Try Hero Demo*
 - **Recorded Replay** — instant and consumes zero quota. Streams a labelled recording (`isRecordedReplay: true`) of the `b2b-print-quote-hero` live run; verify-live and export still work against the recorded artifact.
 - **Live SSE Tournament** — runs the real speculative tournament against Fireworks Nexus Auto and streams progress over SSE. Server-key runs are rate-limited to **5 runs/IP/hour** and **80 runs/UTC day** globally; supply your own key (`X-Fireworks-Api-Key`, BYOK) to bypass those limits. If the stream drops, the client reconnects with `Last-Event-ID`.
 
-The downloadable `.zip` now ships **8 files**, including `app.html` — a 100% offline standalone interactive app (zero external URLs, business labels resolved from workbook sheets, explicit `UNVERIFIED` warning / `RECORDED REPLAY` disclosure) — alongside `src/calculate.ts`, `tests/calculate.test.ts` (Vitest), and `verification-certificate.json`.
+The downloadable `.zip` now ships **8 files**, including `app.html` — a 100% offline standalone interactive app (zero external URLs, business labels resolved from workbook sheets, explicit `UNVERIFIED` warning / `RECORDED REPLAY` disclosure, headline KPI first and a one-click **Print Quote** button with clean print styles) — alongside `src/calculate.ts`, `tests/calculate.test.ts` (Vitest), and `verification-certificate.json`.
 
 ## Measured Benchmark Results
 
 Measured 2026-12-15 against the live engine (`https://cellproof-engine.fly.dev`) with the live Modal oracle (LibreOffice 26.8.3.1). Single-shot and the tournament consume the exact same oracle case suite (same 70/30 train/held-out split and seed). Source: [`benchmarks/results.json`](benchmarks/results.json).
 
-> **Benchmark suite vs interactive suite.** The benchmark runner pins each workbook's input/output cells in [`benchmarks/manifest.json`](benchmarks/manifest.json) and uses a fixed seed, so its case counts are reproducible (e.g. **104** cases on the hero, **100** on `tiered-sales-commission`). Interactive Stage 1 runs and Recorded Replays instead use the I/O cells auto-detected by `/inspect`, which yields a different suite (e.g. **103** on the hero, **80** on `tiered-sales-commission`). Both are real oracle suites; they are simply not the same set of cells.
+> **Benchmark suite vs interactive suite.** The benchmark runner pins each workbook's input/output cells in [`benchmarks/manifest.json`](benchmarks/manifest.json) and uses a fixed seed, so its case counts are reproducible (e.g. **104** cases on the hero, **100** on `tiered-sales-commission`). Interactive Stage 1 runs and Recorded Replays instead use the I/O cells auto-detected by `/inspect`, which yields a different suite (e.g. **103** on the hero, **80** on `tiered-sales-commission`). Both are real oracle suites; they are simply not the same set of cells. For the hero specifically: **104** cases in the benchmark suite, **103** cases (9 inputs) in the Recorded Replay, and **80** cases (10 inputs) in a Live interactive run.
 
 | Workbook | Origin | Cases | Single-shot | Tournament | Tokens (S/T) | Time (S/T ms) |
 |---|---|---:|---|---|---:|---:|
@@ -42,7 +42,7 @@ Measured 2026-12-15 against the live engine (`https://cellproof-engine.fly.dev`)
 | `freight-zone-weight-tariff.xlsx` | Buildathon MIT | 80 | unverified · 71 passed · 9 div | **verified · 80 passed · 0 div** | 5,850 / 105,180 | 55,517 / 44,069 |
 | `loan-amortization-schedule.xlsx` | Buildathon MIT | 100 | unverified · 90 passed · 10 div | unverified · 95 passed · 5 div | 4,921 / 169,929 | 48,768 / 57,953 |
 
-**Totals:** Tournament **8/10 verified** (0 residual divergences each) vs single-shot **2/10 verified**.
+**Totals:** Tournament **8/10 verified** (0 residual divergences each) vs single-shot **2/10 verified**. Paired case pass rate over the 9 comparable workbooks (`closedxml_using_tables.xlsx` excluded by the `#NAME?` baseline guard): Tournament **99.4%** (853/858) vs single-shot **93.4%** (801/858). Stage 4 computes this figure from `benchmarks/results.json` at render time.
 
 The two non-verified workbooks are reported as-is:
 
@@ -110,7 +110,7 @@ pnpm --filter benchmark-workbooks bench -- --markdown
 
 Single-package checks: `pnpm --filter @cellproof/contracts test`, `pnpm --filter @cellproof/engine test`, `pnpm --filter @cellproof/ui test`, `pnpm --filter benchmark-workbooks test`.
 
-Current verified test suite total: **307 tests** (144 contracts + 70 engine + 43 UI + 26 benchmarks + 24 pytest).
+Current verified test suite total: **360 tests** (144 contracts + 92 engine + 74 UI + 26 benchmarks + 24 pytest).
 
 ## Deployment
 

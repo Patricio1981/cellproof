@@ -110,6 +110,37 @@ function SummaryCard({
   );
 }
 
+export interface PairedCaseRate {
+  /** Workbooks included (not blocked by a baseline guard such as `#NAME?`). */
+  workbooks: number;
+  totalCases: number;
+  tournamentPassed: number;
+  singleShotPassed: number;
+}
+
+/**
+ * Case-level pass rate over the workbooks both tracks could actually be compared on: the same
+ * oracle cases per workbook, excluding rows blocked by a baseline guard (`#NAME?`), whose cases
+ * can never count as a match. Always computed from `report.results` — never hardcoded.
+ */
+export function pairedCaseRate(report: BenchmarkReport): PairedCaseRate {
+  const rows = report.results.filter((r) => !hitsNameGuard(r));
+  return {
+    workbooks: rows.length,
+    totalCases: rows.reduce((n, r) => n + r.casesExecuted, 0),
+    tournamentPassed: rows.reduce((n, r) => n + r.tournament.passedCases, 0),
+    singleShotPassed: rows.reduce((n, r) => n + r.singleShot.passedCases, 0),
+  };
+}
+
+/** `853/858` → `"99.4%"` (one decimal, never rounded up to 100% unless every case passed). */
+export function formatPassRate(passed: number, total: number): string {
+  if (total === 0) return "N/A";
+  if (passed === total) return "100%";
+  const pct = Math.min((passed / total) * 100, 99.9);
+  return `${pct.toFixed(1)}%`;
+}
+
 /** Three headline KPIs computed from the recorded results (never estimated). */
 export function BenchmarkSummary({ report }: { report: BenchmarkReport }) {
   const total = report.results.length;
@@ -127,6 +158,7 @@ export function BenchmarkSummary({ report }: { report: BenchmarkReport }) {
               : `${r.filename}: ${formatInt(r.tournament.passedCases)}/${formatInt(r.casesExecuted)} · ${formatInt(r.tournament.residualDivergences)} residual`,
           )
           .join(" · ");
+  const paired = pairedCaseRate(report);
   return (
     <div className="grid gap-4 sm:grid-cols-3" aria-label="Benchmark summary">
       <SummaryCard
@@ -147,6 +179,39 @@ export function BenchmarkSummary({ report }: { report: BenchmarkReport }) {
         detail={unverifiedDetail}
         tone="amber"
       />
+      {paired.totalCases > 0 && (
+        <div
+          className="rounded-lg border border-stone-200 bg-white px-4 py-3 sm:col-span-3"
+          data-testid="benchmark-case-pass-rate"
+          data-slot="benchmark-case-pass-rate"
+        >
+          <p className="text-[11px] font-mono uppercase tracking-wider text-stone-500">
+            Paired case pass rate · {paired.workbooks} comparable workbooks
+          </p>
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1 tabular-nums text-stone-900">
+            <span data-testid="case-rate-tournament">
+              <span className="text-xl font-semibold text-emerald-800">
+                {formatPassRate(paired.tournamentPassed, paired.totalCases)}
+              </span>{" "}
+              <span className="font-mono text-xs text-stone-600">
+                ({formatInt(paired.tournamentPassed)}/{formatInt(paired.totalCases)}) Tournament
+              </span>
+            </span>
+            <span className="text-xs text-stone-400">vs</span>
+            <span data-testid="case-rate-single-shot">
+              <span className="text-xl font-semibold text-stone-700">
+                {formatPassRate(paired.singleShotPassed, paired.totalCases)}
+              </span>{" "}
+              <span className="font-mono text-xs text-stone-600">
+                ({formatInt(paired.singleShotPassed)}/{formatInt(paired.totalCases)}) Single-shot
+              </span>
+            </span>
+          </p>
+          <p className="mt-1 text-xs text-stone-500">
+            Same oracle cases per workbook; workbooks blocked by the #NAME? baseline guard are excluded.
+          </p>
+        </div>
+      )}
     </div>
   );
 }
@@ -181,7 +246,7 @@ export function BenchmarkTable({ report }: { report: BenchmarkReport }) {
             <th className="border-b border-stone-200 px-2 py-1.5 font-normal">Time</th>
             <th className="border-l border-b border-stone-200 px-2 py-1.5 font-normal">Pass/Fail</th>
             <th className="border-b border-stone-200 px-2 py-1.5 font-normal">Divergences</th>
-            <th className="border-b border-stone-200 px-2 py-1.5 font-normal" title="Time to verified app">TTVA</th>
+            <th className="border-b border-stone-200 px-2 py-1.5 font-normal" title="Time to Verified App">TTVA</th>
             <th className="border-b border-stone-200 px-2 py-1.5 font-normal">Tokens / Turns</th>
           </tr>
         </thead>
@@ -260,6 +325,11 @@ export function Stage4Benchmark({ fetchReport }: Stage4Props) {
           <br />
           Interactive Stage 1 runs and Replays use /inspect auto-detected I/O, so their suites differ (e.g. 103 on the hero,
           80 on tiered commission).
+          <br />
+          <span data-testid="hero-case-counts">
+            Hero case counts: Benchmark suite 104 cases · Recorded Replay 103 cases (9 inputs) · Live interactive 80
+            cases (10 inputs).
+          </span>
         </p>
         {report && (
           <p className="mt-1 font-mono text-[11px] tabular-nums text-stone-500">

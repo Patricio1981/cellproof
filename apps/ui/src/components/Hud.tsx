@@ -59,7 +59,7 @@ export function Hud({ status, isRecordedReplay, calls, cumulative, apiKey, onApi
 
   return (
     <header
-      className="sticky top-0 z-30 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-stone-200 bg-white/95 px-4 py-2 backdrop-blur-sm"
+      className="sticky top-0 z-30 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-stone-200 bg-white/95 px-4 py-2 backdrop-blur-sm"
       aria-label="Nexus Auto Telemetry HUD"
       data-slot="hud"
     >
@@ -111,7 +111,8 @@ export function Hud({ status, isRecordedReplay, calls, cumulative, apiKey, onApi
               m.histogram.map(([model, count]) => (
                 <span
                   key={model}
-                  className="rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-mono text-xs text-stone-700"
+                  className="max-w-[200px] truncate whitespace-nowrap rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-mono text-xs text-stone-700"
+                  title={`${model} ×${count}`}
                   data-testid="hud-model-chip"
                   data-slot="hud-model-chip"
                 >

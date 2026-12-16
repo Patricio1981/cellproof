@@ -106,7 +106,12 @@ describe("Light Editorial — Stage 1 hero one-click entry", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "Turn any Excel workbook into a verified web app." })).toBeInTheDocument();
     expect(screen.getByText("Powered by Fireworks Nexus Auto · Verified by LibreOffice Calc")).toBeInTheDocument();
-    expect(screen.getByText(/HyperFormula runs your spreadsheet's formulas inside an engine/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Upload any business Excel workbook and get a verified, offline-ready web calculator—tested case by case against real LibreOffice Calc before you ship.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/HyperFormula runs your spreadsheet's formulas/)).not.toBeInTheDocument();
     // The classic select + Load workbook are preserved for existing flows.
     expect(screen.getByLabelText("Preloaded demo workbook")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Load workbook" })).toBeInTheDocument();

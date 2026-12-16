@@ -65,3 +65,46 @@ export function pickPrimaryOutputId(
   }
   return null;
 }
+
+/** Above this many outputs, Stage 3 curates the cards instead of showing all of them flat. */
+export const MAX_DIRECT_OUTPUTS = 8;
+
+const STRESS_LABEL = /stress/i;
+
+export interface CuratedOutputs<C> {
+  /** The headline KPI (rendered above the inputs), or `null` when no card is primary. */
+  primary: C | null;
+  /** Business outputs shown directly. */
+  featured: C[];
+  /** Stress-test cells, raw `Sheet!A1` labels and surplus intermediates (collapsed). */
+  technical: C[];
+}
+
+/**
+ * Splits output cards for display. With at most {@link MAX_DIRECT_OUTPUTS} cards everything is
+ * shown directly. With more (e.g. the 37 outputs of the live hero), business outputs come
+ * first — capped so primary + featured fit the same budget — and stress-test cells, cards whose
+ * resolved label is still a raw cell address, and surplus intermediates are grouped apart.
+ * The primary card is never hidden.
+ */
+export function curateOutputCards<C extends { outputId: string; cellRef: string }>(
+  cards: readonly C[],
+  labelOf: (card: C) => string,
+  isPrimary: (card: C) => boolean,
+): CuratedOutputs<C> {
+  const primary = cards.find(isPrimary) ?? null;
+  const rest = cards.filter((c) => c !== primary);
+  if (cards.length <= MAX_DIRECT_OUTPUTS) return { primary, featured: rest, technical: [] };
+
+  const budget = MAX_DIRECT_OUTPUTS - (primary ? 1 : 0);
+  const featured: C[] = [];
+  const technical: C[] = [];
+  for (const card of rest) {
+    const label = labelOf(card);
+    const isTechnical =
+      STRESS_LABEL.test(label) || STRESS_LABEL.test(card.outputId) || isRawRefLabel({ label, cellRef: card.cellRef });
+    if (!isTechnical && featured.length < budget) featured.push(card);
+    else technical.push(card);
+  }
+  return { primary, featured, technical };
+}
