@@ -108,8 +108,10 @@ export function CertificateCard({
           >
             Export Code &amp; Tests (.zip)
           </a>
-          <p className="mt-1.5 text-[11px] text-stone-500">
-            Includes standalone offline app.html, calculate.ts, Vitest suite &amp; certificate.
+          <p className="mt-1.5 text-[11px] text-stone-500" data-testid="export-offline-note">
+            {
+              'Includes standalone offline app.html, calculate.ts, Vitest suite & certificate. Interactive lineage ("Why this value?") and Compare Live require the connected LibreOffice oracle and are not included in the offline HTML.'
+            }
           </p>
         </div>
       )}

@@ -133,6 +133,13 @@ html[data-theme="swiss"] [data-slot="footer"] {
   border-top: 1px solid #111111;
   color: #A8A29E;
 }
+html[data-theme="swiss"] [data-slot="footer"] a {
+  color: #6EE7B7;
+  text-decoration: underline;
+}
+html[data-theme="swiss"] [data-slot="footer"] a:hover {
+  color: #10B981;
+}
 
 html[data-theme="swiss"] [data-slot="hero-card"] {
   background: #F4EDE0;
@@ -397,7 +404,7 @@ html[data-theme="swiss"] [data-slot="dropzone"] {
   color: #1C1917;
 }
 
-/* Print Quote (Stage 3): print only the verified app card + certificate, on plain paper. */
+/* Print Summary (Stage 3): print only the verified app card + certificate, on plain paper. */
 @media print {
   [data-slot="hud"],
   [data-slot="stage-nav"],

@@ -53,10 +53,16 @@ export function Hud({ status, isRecordedReplay, calls, cumulative, apiKey, onApi
   const [keyOpen, setKeyOpen] = useState(false);
   const m = computeHudMetrics(calls, cumulative);
   const quietIdle = status === "Idle" && calls.length === 0 && cumulative === null;
-  const hasUltraFast = m.histogram.some(([model]) => model.toLowerCase().includes("ultrafast"));
 
   const ttft = m.ttftMs === null ? "N/A" : `${Math.round(m.ttftMs)}`;
   const decode = m.decodeTokPerSec === null ? "N/A" : m.decodeTokPerSec.toFixed(1);
+  const medianList = m.decodeByModel
+    .map((d) => `${d.model} ${Math.round(d.medianTokPerSec).toLocaleString("en-US")} tok/s (n=${d.samples})`)
+    .join(", ");
+  const medianSummary = m.decodeByModel.length > 0 ? `Median decode (mixed roles): ${medianList}.` : "";
+  const ultraFastTitle =
+    `Routed ${m.ultraFastCalls} of ${m.totalCalls} calls to Fireworks Ultra-fast open-weight models via Nexus Auto.` +
+    (medianSummary ? ` ${medianSummary}` : "");
 
   return (
     <header
@@ -80,14 +86,14 @@ export function Hud({ status, isRecordedReplay, calls, cumulative, apiKey, onApi
         >
           {status}
         </span>
-        {hasUltraFast && (
+        {m.ultraFastCalls > 0 && (
           <span
             className="whitespace-nowrap rounded border border-emerald-700 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-900"
-            title="Routed to Fireworks Ultra-fast open-weight models via Nexus Auto"
+            title={ultraFastTitle}
             data-testid="hud-ultrafast-badge"
             data-slot="hud-ultrafast-badge"
           >
-            Ultra-fast
+            Ultra-fast: {formatInt(m.ultraFastCalls)}/{formatInt(m.totalCalls)} calls
           </span>
         )}
         {isRecordedReplay && (
@@ -119,17 +125,25 @@ export function Hud({ status, isRecordedReplay, calls, cumulative, apiKey, onApi
             {m.histogram.length === 0 ? (
               <span className="text-xs text-stone-500">No Nexus calls yet</span>
             ) : (
-              m.histogram.map(([model, count]) => (
-                <span
-                  key={model}
-                  className="max-w-[200px] truncate whitespace-nowrap rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-mono text-xs text-stone-700"
-                  title={`${model} ×${count}`}
-                  data-testid="hud-model-chip"
-                  data-slot="hud-model-chip"
-                >
-                  {model} ×{count}
-                </span>
-              ))
+              m.histogram.map(([model, count]) => {
+                const speed = m.decodeByModel.find((d) => d.model === model);
+                return (
+                  <span
+                    key={model}
+                    className="max-w-[200px] truncate whitespace-nowrap rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-mono text-xs text-stone-700"
+                    title={
+                      `${model} ×${count}` +
+                      (speed
+                        ? ` · median ${Math.round(speed.medianTokPerSec).toLocaleString("en-US")} tok/s`
+                        : "")
+                    }
+                    data-testid="hud-model-chip"
+                    data-slot="hud-model-chip"
+                  >
+                    {model} ×{count}
+                  </span>
+                );
+              })
             )}
           </div>
 
@@ -152,9 +166,10 @@ export function Hud({ status, isRecordedReplay, calls, cumulative, apiKey, onApi
               label="Decode tok/s"
               value={decode}
               title={
-                m.decodeTokPerSec === null
+                (m.decodeTokPerSec === null
                   ? "Not measured: requires a streamed call with TTFT and a decode window > 50 ms"
-                  : `Mean over ${m.decodeSamples} call(s); excludes time-to-first-token`
+                  : `Mean over ${m.decodeSamples} call(s); excludes time-to-first-token`) +
+                (m.decodeByModel.length > 0 ? ` Per-model medians (mixed roles): ${medianList}.` : "")
               }
             />
             {m.costUsd !== null && (

@@ -18,18 +18,18 @@ Built for the **Fireworks Ultra-fast Buildathon — Indie Track** (Dec 14–20, 
 
 The primary endpoint is a single persistent Modal container ([`apps/engine/modal_app.py`](apps/engine/modal_app.py)): always warm, never scaled past one container (runs live in memory), and without the 5-minute machine cap of a Fly.io trial account. The Fly.io deployment ([`apps/engine/fly.toml`](apps/engine/fly.toml)) serves the same build. See [Deployment](#deployment).
 
-The UI is the **Light Editorial Studio UI** with 1-click entry: **Try Hero Demo** (loads and inspects the bundled hero workbook in 1 click) and **Watch Instant Replay (0 quota)**. It supports two modes:
+The UI is the **Light Editorial Studio UI** with 1-click entry: **Load Hero Demo** (loads and inspects the bundled hero workbook in 1 click) and **Watch Recorded Replay (0 quota)**. It supports two modes:
 
 - **Recorded Replay** — instant and consumes zero quota. Streams a labelled recording (`isRecordedReplay: true`) of the `b2b-print-quote-hero` live run; verify-live and export still work against the recorded artifact.
 - **Live SSE Tournament** — runs the real speculative tournament against Fireworks Nexus Auto and streams progress over SSE. Server-key runs are rate-limited to **5 runs/IP/hour** and **80 runs/UTC day** globally; supply your own key (`X-Fireworks-Api-Key`, BYOK) to bypass those limits. If the stream drops, the client reconnects with `Last-Event-ID`.
 
-The downloadable `.zip` now ships **8 files**, including `app.html` — a 100% offline standalone interactive app (zero external URLs, business labels resolved from workbook sheets, explicit `UNVERIFIED` warning / `RECORDED REPLAY` disclosure, headline KPI first and a one-click **Print Quote** button with clean print styles) — alongside `src/calculate.ts`, `tests/calculate.test.ts` (Vitest), and `verification-certificate.json`.
+The downloadable `.zip` now ships **8 files**, including `app.html` — a 100% offline standalone interactive app (zero external URLs, business labels resolved from workbook sheets, explicit `UNVERIFIED` warning / `RECORDED REPLAY` disclosure, headline KPI first and a one-click **Print Summary** button with clean print styles) — alongside `src/calculate.ts`, `tests/calculate.test.ts` (Vitest), and `verification-certificate.json`.
 
 ## Measured Benchmark Results
 
 Measured 2026-12-15 against the live engine (`https://cellproof-engine.fly.dev`) with the live Modal oracle (LibreOffice 26.8.3.1). Single-shot and the tournament consume the exact same oracle case suite (same 70/30 train/held-out split and seed). Source: [`benchmarks/results.json`](benchmarks/results.json). This table and the numbers below come only from that recorded artifact; the Dec 16 post-deploy Modal smoke check on commit `793819c` is an ad-hoc live check and is not part of `benchmarks/results.json`.
 
-> **Benchmark suite vs interactive suite.** The benchmark runner pins each workbook's input/output cells in [`benchmarks/manifest.json`](benchmarks/manifest.json) and uses a fixed seed, so its case counts are reproducible (e.g. **104** cases on the hero, **100** on `tiered-sales-commission`). Interactive Stage 1 runs and Recorded Replays instead use the I/O cells auto-detected by `/inspect` (curated from the manifest for the Hero demo), which yields a different suite (e.g. **103** on the hero, **80** on `tiered-sales-commission`). Both are real oracle suites; they are simply not the same set of cells. For the hero specifically: **104** cases in the benchmark suite recorded in [`benchmarks/results.json`](benchmarks/results.json), **103** cases (9 inputs) in the recorded replay artifact [`apps/engine/replays/b2b-print-quote-hero.jsonl`](apps/engine/replays/b2b-print-quote-hero.jsonl), and **110** cases (9 inputs / 14 outputs: 50 normal / 30 boundary / 30 fuzz) in an ad-hoc live Modal smoke check on commit `793819c` (Dec 16) — that smoke check is not part of `benchmarks/results.json`.
+> **Benchmark suite vs interactive suite.** The benchmark runner pins each workbook's input/output cells in [`benchmarks/manifest.json`](benchmarks/manifest.json) and uses a fixed seed, so its case counts are reproducible (e.g. **104** cases on the hero, **100** on `tiered-sales-commission`). Interactive Stage 1 runs use `/inspect` (curated from the manifest for bundled demos, plus deterministic multi-factor fuzzing), so their suite sizes depend on the active I/O selection and fuzzing budget rather than being fixed to a single constant (e.g. **110** cases on the hero and **110** on `tiered-sales-commission` with the default curated I/O); Recorded Replays stream a captured run (e.g. **103** cases in the hero replay). Both are real oracle suites; they are simply not the same set of cells. For the hero specifically: **104** cases in the benchmark suite recorded in [`benchmarks/results.json`](benchmarks/results.json), **103** cases (9 inputs) in the recorded replay artifact [`apps/engine/replays/b2b-print-quote-hero.jsonl`](apps/engine/replays/b2b-print-quote-hero.jsonl), and **110** cases (9 inputs / 14 outputs: 50 normal / 30 boundary / 30 fuzz) in an ad-hoc live Modal smoke check on commit `793819c` (Dec 16) — that smoke check is not part of `benchmarks/results.json`.
 
 | Workbook | Origin | Cases | Single-shot | Tournament | Tokens (S/T) | Time (S/T ms) |
 |---|---|---:|---|---|---:|---:|
@@ -112,7 +112,7 @@ pnpm --filter benchmark-workbooks bench -- --markdown
 
 Single-package checks: `pnpm --filter @cellproof/contracts test`, `pnpm --filter @cellproof/engine test`, `pnpm --filter @cellproof/ui test`, `pnpm --filter benchmark-workbooks test`.
 
-Current verified test suite total: **381 tests** (144 contracts + 103 engine + 84 UI + 26 benchmarks + 24 pytest).
+Current verified test suite total: **401 tests** (144 contracts + 104 engine + 103 UI + 26 benchmarks + 24 pytest).
 
 ## Deployment
 

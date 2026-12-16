@@ -730,7 +730,7 @@ export function generateAppHtml(input: ExportInput): string {
 <h1>${escapeHtml(title)}</h1>
 <p>${escapeHtml(ui.description || `Standalone calculator generated from ${input.workbookFilename}`)}</p>
 </div>
-<button type="button" id="print-quote" class="print-btn" data-testid="print-quote">Print Quote</button>
+<button type="button" id="print-quote" class="print-btn" data-testid="print-quote">Print Summary</button>
 </header>
 ${badges}
 ${unverifiedHtml}

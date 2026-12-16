@@ -244,6 +244,16 @@ function RaceCard({ run }: { run: RunState }) {
           </p>
         )}
       </div>
+      {run.completed?.status === "verified" && ss && ssVerified && (
+        <p
+          className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs leading-relaxed text-stone-700 sm:col-span-2"
+          data-testid="single-shot-tie-note"
+        >
+          {
+            "Single-shot also passed this run with 0 divergences. The tournament's value is aggregate reliability across diverse workbooks — see Stage 4 Benchmark (8/10 vs 2/10 verified, 99.4% vs 93.4% paired cases)."
+          }
+        </p>
+      )}
     </section>
   );
 }

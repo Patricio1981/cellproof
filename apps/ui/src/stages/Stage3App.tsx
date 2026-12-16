@@ -14,6 +14,7 @@ import { createCalculator, type Calculator } from "../lib/calculator";
 import {
   explainExcelError,
   formatCellValue,
+  formatCleanCellValue,
   formatDisplayValue,
   formatMs,
   oracleLabel,
@@ -347,6 +348,14 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
       })
     : [];
   const diffCount = compareRows.filter((r) => !r.match).length;
+  const invalidNumericFields = fieldIds.filter(
+    (fid) => specsById.get(fid)?.valueType === "number" && inputs[fid]?.kind === "string",
+  );
+  const liveHadInvalidNumeric =
+    live !== null &&
+    Object.entries(live.inputs).some(
+      ([fid, value]) => specsById.get(fid)?.valueType === "number" && value?.kind === "string",
+    );
   const inputsChangedSinceLive = live ? JSON.stringify(live.inputs) !== JSON.stringify(inputs) : false;
   // Lineage values come from LibreOffice for a specific input set: the workbook defaults
   // (baseline) or the inputs sent at the last Compare Live. Flag when the form has moved on.
@@ -538,9 +547,19 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
                   ) : (
                     <>
                       {item.formula && <span className="text-sky-700">{item.formula}</span>}
-                      <span className="text-amber-800" data-testid="lineage-value">
-                        = {item.value ? formatCellValue(item.value) : "N/A"}
-                      </span>
+                      {(() => {
+                        const raw = item.value ? formatCellValue(item.value) : "N/A";
+                        const clean = item.value ? formatCleanCellValue(item.value) : "N/A";
+                        return (
+                          <span
+                            className="text-amber-800"
+                            data-testid="lineage-value"
+                            title={clean !== raw ? raw : undefined}
+                          >
+                            = {clean}
+                          </span>
+                        );
+                      })()}
                       <span className="text-[10px] text-stone-500">{SOURCE_LABELS[item.source]}</span>
                     </>
                   )}
@@ -583,7 +602,7 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
               className="shrink-0 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium text-stone-800 hover:border-stone-400 hover:bg-stone-50 print:hidden"
               data-testid="print-quote"
             >
-              Print Quote
+              Print Summary
             </button>
           </div>
 
@@ -649,13 +668,19 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
             {live && (
               <span
                 className={`rounded border px-2 py-0.5 text-xs font-semibold tabular-nums ${
-                  diffCount === 0
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                    : "border-rose-300 bg-rose-600 text-white"
+                  liveHadInvalidNumeric && diffCount > 0
+                    ? "border-amber-400 bg-amber-100 text-amber-950"
+                    : diffCount === 0
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      : "border-rose-300 bg-rose-600 text-white"
                 }`}
                 data-testid="compare-status"
               >
-                {diffCount === 0 ? "Match (0 diff)" : `Diff detected (${diffCount})`}
+                {liveHadInvalidNumeric && diffCount > 0
+                  ? `Outside certified domain (${diffCount} diff — invalid input)`
+                  : diffCount === 0
+                    ? "Match (0 diff)"
+                    : `Diff detected (${diffCount})`}
               </span>
             )}
             {live && (
@@ -664,9 +689,25 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
               </span>
             )}
           </div>
+          {invalidNumericFields.length > 0 && (
+            <p
+              role="alert"
+              className="mt-2 rounded-lg border border-amber-400 bg-amber-100 px-2 py-1.5 text-xs text-amber-950"
+              data-testid="compare-invalid-domain-warning"
+            >
+              {`Invalid numeric input (${invalidNumericFields
+                .map((fid) => specsById.get(fid)?.label ?? fid)
+                .join(", ")}) is outside the certified domain (0 invalid-type cases tested). LibreOffice error propagation on text-in-number cells may differ from the generated calculator.`}
+            </p>
+          )}
           {liveError && (
             <p role="alert" className="mt-2 text-xs text-rose-700">
               {liveError}
+            </p>
+          )}
+          {live && liveHadInvalidNumeric && diffCount > 0 && (
+            <p className="mt-1 text-[11px] text-amber-800" data-testid="compare-invalid-note">
+              {"Comparison inconclusive for certification: numeric fields received non-numeric text, which is outside the tested domain."}
             </p>
           )}
           {live && inputsChangedSinceLive && (
@@ -683,19 +724,38 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
                 </tr>
               </thead>
               <tbody className="font-mono">
-                {compareRows.map((r) => (
-                  <tr key={r.card.outputId} className="border-b border-stone-100 last:border-0">
-                    <td className="py-1 text-stone-700">
-                      {labelFor(r.card)}
-                      <CellRefTag label={labelFor(r.card)} cellRef={r.card.cellRef} />
-                    </td>
-                    <td className="py-1 tabular-nums text-stone-900">{formatCellValue(r.actual)}</td>
-                    <td className="py-1 tabular-nums text-stone-900">{formatCellValue(r.expected)}</td>
-                    <td className={`py-1 font-semibold ${r.match ? "text-emerald-700" : "text-rose-700"}`}>
-                      {r.match ? "Match" : "Diff"}
-                    </td>
-                  </tr>
-                ))}
+                {compareRows.map((r) => {
+                  const fmt = ui.formatting[r.card.outputId];
+                  const actualText =
+                    r.match && fmt ? formatDisplayValue(r.actual, fmt) : formatCleanCellValue(r.actual);
+                  const expectedText =
+                    r.match && fmt ? formatDisplayValue(r.expected, fmt) : formatCleanCellValue(r.expected);
+                  const actualRaw = formatCellValue(r.actual);
+                  const expectedRaw = formatCellValue(r.expected);
+                  return (
+                    <tr key={r.card.outputId} className="border-b border-stone-100 last:border-0">
+                      <td className="py-1 text-stone-700">
+                        {labelFor(r.card)}
+                        <CellRefTag label={labelFor(r.card)} cellRef={r.card.cellRef} />
+                      </td>
+                      <td
+                        className="py-1 tabular-nums text-stone-900"
+                        title={actualText !== actualRaw ? actualRaw : undefined}
+                      >
+                        {actualText}
+                      </td>
+                      <td
+                        className="py-1 tabular-nums text-stone-900"
+                        title={expectedText !== expectedRaw ? expectedRaw : undefined}
+                      >
+                        {expectedText}
+                      </td>
+                      <td className={`py-1 font-semibold ${r.match ? "text-emerald-700" : "text-rose-700"}`}>
+                        {r.match ? "Match" : "Diff"}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           )}

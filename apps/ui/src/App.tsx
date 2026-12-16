@@ -285,9 +285,19 @@ export function App({ api = defaultApi }: { api?: StudioApi }) {
       </main>
 
       <footer className="border-t border-stone-200 bg-white px-4 py-2 text-[11px] text-stone-500" data-slot="footer">
-        <div className="mx-auto w-full max-w-7xl">
-          CellProof · equivalence is always stated against LibreOffice Calc as the oracle · telemetry values are shown
-          exactly as reported by Fireworks Nexus (N/A when not reported).
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-2 gap-y-1">
+          <span>
+            CellProof · equivalence is always stated against LibreOffice Calc as the oracle · telemetry values are shown
+            exactly as reported by Fireworks Nexus (N/A when not reported).
+          </span>
+          <a
+            href="https://github.com/Patricio1981/cellproof/blob/main/BUILD_WITH_NEXUS.md"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="built-with-nexus-link"
+          >
+            Built with Claude Code + OpenCode on Nexus Auto (BUILD_WITH_NEXUS.md)
+          </a>
         </div>
       </footer>
     </div>

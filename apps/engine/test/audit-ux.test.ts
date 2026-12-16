@@ -1,5 +1,5 @@
 /**
- * Spec 15 (Lote 2) — business UX of the generated app: humanized titles, Print Quote in the
+ * Spec 15 (Lote 2) — business UX of the generated app: humanized titles, Print Summary in the
  * standalone app.html, and the headline KPI leading the outputs.
  */
 import { runInNewContext } from "node:vm";
@@ -65,7 +65,7 @@ class Node {
   }
 }
 
-describe("standalone app.html — Print Quote and KPI first", () => {
+describe("standalone app.html — Print Summary and KPI first", () => {
   async function exportInput(): Promise<ExportInput> {
     const outcome = await runTournament(
       { runId: "ux", workbookHash: WORKBOOK_HASH, workbookBytes: null, inspect: INSPECT, inputs: INPUTS, outputs: OUTPUTS, tolerance: STANDARD_TOLERANCE, raceVsSingleShot: false, seed: 20261214, fuzz: false },
@@ -84,9 +84,9 @@ describe("standalone app.html — Print Quote and KPI first", () => {
     };
   }
 
-  it("renders a Print Quote button wired to window.print() and ships @media print rules", async () => {
+  it("renders a Print Summary button wired to window.print() and ships @media print rules", async () => {
     const html = generateAppHtml(await exportInput());
-    expect(html).toMatch(/<button type="button" id="print-quote"[^>]*>Print Quote<\/button>/);
+    expect(html).toMatch(/<button type="button" id="print-quote"[^>]*>Print Summary<\/button>/);
     expect(html).toContain("@media print");
     expect(html).toMatch(/@media print \{[\s\S]*\.print-btn[\s\S]*display: none !important;/);
     // No inline handler: the runtime binds the click.

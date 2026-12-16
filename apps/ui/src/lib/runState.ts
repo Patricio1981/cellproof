@@ -210,6 +210,12 @@ export function normalizeHistogram(histogram: Record<string, number>): Array<[st
   return [...merged.entries()].sort((a, b) => b[1] - a[1]);
 }
 
+export interface ModelDecodeSpeed {
+  model: string;
+  samples: number;
+  medianTokPerSec: number;
+}
+
 export interface HudMetrics {
   totalCalls: number;
   promptTokens: number;
@@ -221,6 +227,10 @@ export interface HudMetrics {
   /** Mean decode tok/s over calls that reported it; null when none did. */
   decodeTokPerSec: number | null;
   decodeSamples: number;
+  /** Per-model median decode tok/s over calls that reported a finite value. */
+  decodeByModel: ModelDecodeSpeed[];
+  /** Calls in `histogram` served by Fireworks Ultra-fast models (never exceeds totalCalls). */
+  ultraFastCalls: number;
   /** Sum of reported costs; null when no call reported a cost. */
   costUsd: number | null;
   costSamples: number;
@@ -233,9 +243,23 @@ function mean(values: number[]): number | null {
   return values.length === 0 ? null : values.reduce((a, b) => a + b, 0) / values.length;
 }
 
+/** True median (sorts a copy; never mutates the input). */
+function median(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  if (sorted.length % 2 === 1) return sorted[mid]!;
+  return (sorted[mid - 1]! + sorted[mid]!) / 2;
+}
+
+function isUltraFastModel(model: string): boolean {
+  return model.toLowerCase().includes("ultrafast");
+}
+
 export function computeHudMetrics(calls: NexusCallTelemetry[], cumulative: RunTelemetrySummary | null): HudMetrics {
   const ttfts = calls.map((c) => c.ttftMs).filter((v): v is number => typeof v === "number");
-  const decodes = calls.map((c) => c.decodeTokPerSec).filter((v): v is number => typeof v === "number");
+  const decodes = calls
+    .map((c) => c.decodeTokPerSec)
+    .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
   const costs = calls.map((c) => c.costUsd).filter((v): v is number => typeof v === "number");
 
   let histogramSource: Record<string, number>;
@@ -254,8 +278,29 @@ export function computeHudMetrics(calls: NexusCallTelemetry[], cumulative: RunTe
   const completionTokens =
     cumulative?.totalCompletionTokens ?? calls.reduce((a, c) => a + (c.completionTokens ?? 0), 0);
 
+  const histogram = normalizeHistogram(histogramSource);
+  const totalCalls = cumulative?.totalCalls ?? calls.length;
+  const histogramTotal = histogram.reduce((s, [, c]) => s + c, 0);
+  const denominator = histogramTotal > 0 ? histogramTotal : totalCalls;
+  const ultraFastRaw = histogram.reduce((s, [model, c]) => s + (isUltraFastModel(model) ? c : 0), 0);
+  const ultraFastCalls = Math.min(ultraFastRaw, denominator, totalCalls);
+
+  // Per-model median decode speed from calls that actually reported a finite value.
+  const decodeGroups = new Map<string, number[]>();
+  for (const c of calls) {
+    const v = c.decodeTokPerSec;
+    if (typeof v !== "number" || !Number.isFinite(v)) continue;
+    const label = servedModelLabel(c.servedModel);
+    const group = decodeGroups.get(label);
+    if (group) group.push(v);
+    else decodeGroups.set(label, [v]);
+  }
+  const decodeByModel: ModelDecodeSpeed[] = [...decodeGroups.entries()]
+    .map(([model, samples]) => ({ model, samples: samples.length, medianTokPerSec: median(samples) }))
+    .sort((a, b) => b.medianTokPerSec - a.medianTokPerSec);
+
   return {
-    totalCalls: cumulative?.totalCalls ?? calls.length,
+    totalCalls,
     promptTokens,
     completionTokens,
     totalTokens: promptTokens + completionTokens,
@@ -263,11 +308,13 @@ export function computeHudMetrics(calls: NexusCallTelemetry[], cumulative: RunTe
     ttftSamples: ttfts.length,
     decodeTokPerSec: mean(decodes),
     decodeSamples: decodes.length,
+    decodeByModel,
+    ultraFastCalls,
     costUsd: costs.length > 0 ? costs.reduce((a, b) => a + b, 0) : null,
     costSamples: costs.length,
     nexusTimeMs: cumulative?.totalNexusLatencyMs ?? calls.reduce((a, c) => a + c.latencyMs, 0),
     oracleTimeMs: cumulative?.totalOracleLatencyMs ?? 0,
-    histogram: normalizeHistogram(histogramSource),
+    histogram,
   };
 }
 

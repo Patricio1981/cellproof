@@ -134,12 +134,12 @@ describe("Light Editorial — Stage 1 hero one-click entry", () => {
     await screen.findByText("Formula Audit");
   });
 
-  it("one-click 'Watch Instant Replay' inspects the hero demo, replays it and lands on Stage 2 verified", async () => {
+  it("one-click 'Watch Recorded Replay' inspects the hero demo, replays it and lands on Stage 2 verified", async () => {
     const user = userEvent.setup();
     const api = heroApi();
     render(<App api={api} />);
 
-    await user.click(screen.getByRole("button", { name: "Watch Instant Replay (0 quota)" }));
+    await user.click(screen.getByRole("button", { name: "Watch Recorded Replay (0 quota)" }));
     // The hero workbook is inspected first so Stage 3 has sheets + lineage…
     await waitFor(() => expect(api.inspectDemoWorkbook).toHaveBeenCalledWith("b2b-print-quote-hero"));
     // …then the recorded replay is streamed and Stage 2 opens.

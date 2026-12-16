@@ -120,13 +120,13 @@ describe("Stage 3 — business-first app card", () => {
     expect(screen.getByText("Oracle unavailable")).toBeInTheDocument();
   });
 
-  it("has a Print Quote button that calls window.print()", async () => {
+  it("has a Print Summary button that calls window.print()", async () => {
     const user = userEvent.setup();
     const print = vi.spyOn(window, "print").mockImplementation(() => {});
     render(
       <Stage3App inspect={inspectFixture} config={configFixture} run={buildRun("verified")} exportHref={null} verifyLive={vi.fn()} />,
     );
-    const button = screen.getByRole("button", { name: "Print Quote" });
+    const button = screen.getByRole("button", { name: "Print Summary" });
     expect(button.className).toContain("print:hidden");
     await user.click(button);
     expect(print).toHaveBeenCalledTimes(1);
@@ -349,7 +349,7 @@ describe("Stage 4 — paired case pass rate and TTVA tooltip", () => {
     await screen.findAllByTestId("benchmark-row");
     expect(screen.getByRole("columnheader", { name: "TTVA" })).toHaveAttribute("title", "Time to Verified App");
     expect(screen.getByTestId("hero-case-counts")).toHaveTextContent(
-      "Benchmark suite 104 cases · Recorded Replay 103 cases (9 inputs) · Live interactive 80 cases (10 inputs)",
+      "Benchmark suite 104 cases · Recorded Replay 103 cases (9 inputs) · Live interactive runs vary by selected I/O & fuzzing (default curated Hero: 110 cases, 9 inputs).",
     );
   });
 });

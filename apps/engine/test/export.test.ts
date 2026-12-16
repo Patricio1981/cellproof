@@ -195,6 +195,14 @@ describe("standalone app.html", () => {
     expect(readmeText.indexOf("app.html")).toBeLessThan(readmeText.indexOf("src/calculate.ts"));
   });
 
+  it("labels the print button 'Print Summary' while keeping the print-quote id and data-testid", async () => {
+    const html = generateAppHtml(await exportInput(CORRECT_CODE));
+    expect(html).toMatch(
+      /<button type="button" id="print-quote"[^>]*data-testid="print-quote">Print Summary<\/button>/,
+    );
+    expect(html).not.toContain(">Print Quote<");
+  });
+
   it("resolves raw cell-address output labels to business captions and marks the total as primary", async () => {
     const html = generateAppHtml(await exportInput(CORRECT_CODE));
     const data = JSON.parse(/<script type="application\/json" id="cellproof-data">([\s\S]*?)<\/script>/.exec(html)![1]!) as {

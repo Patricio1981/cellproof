@@ -261,7 +261,7 @@ function Hero(props: Stage1Props) {
               className="rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
               data-slot="hero-cta"
             >
-              {inspecting ? "Inspecting…" : "Try Hero Demo (B2B Print Quote)"}
+              {inspecting ? "Inspecting…" : "Load Hero Demo (B2B Print Quote)"}
             </button>
             {onQuickReplay && (
               <button
@@ -272,7 +272,7 @@ function Hero(props: Stage1Props) {
                 className="rounded-lg border border-stone-300 bg-white px-5 py-2.5 text-sm font-semibold text-stone-700 hover:border-emerald-500 hover:bg-emerald-50/40 disabled:opacity-50"
                 data-slot="hero-cta-secondary"
               >
-                Watch Instant Replay (0 quota)
+                Watch Recorded Replay (0 quota)
               </button>
             )}
           </div>

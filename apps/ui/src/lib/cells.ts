@@ -151,6 +151,23 @@ export function formatCellValue(value: CellValue | null | undefined): string {
   }
 }
 
+/**
+ * Clean human rendering of a JS number: rounds IEEE-754 noise (12 significant digits)
+ * without applying financial formatting. `381.40999999999997` → `"381.41"`.
+ */
+export function formatCleanNumber(n: number): string {
+  if (!Number.isFinite(n)) return String(n);
+  const clean = Number(n.toPrecision(12));
+  if (clean === 0) return "0";
+  return String(clean);
+}
+
+/** Like `formatCellValue`, but strips IEEE-754 noise from numeric cells. */
+export function formatCleanCellValue(value: CellValue | null | undefined): string {
+  if (value && value.kind === "number") return formatCleanNumber(value.value);
+  return formatCellValue(value);
+}
+
 type Formatting = GeneratedUiConfig["formatting"][string];
 
 /** Display formatting driven by `GeneratedUiConfig.formatting`; errors/empties are never masked. */

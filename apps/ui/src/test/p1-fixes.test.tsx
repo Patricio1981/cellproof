@@ -267,7 +267,9 @@ describe("Stage 4 — summary cards and notes", () => {
     const [invoice, closedxml, loan] = rows as [HTMLElement, HTMLElement, HTMLElement];
 
     expect(screen.getByTestId("benchmark-methodology")).toHaveTextContent("manifest-pinned I/O cells and a fixed seed");
-    expect(screen.getByTestId("benchmark-methodology")).toHaveTextContent("/inspect auto-detected I/O");
+    expect(screen.getByTestId("benchmark-methodology")).toHaveTextContent(
+      "Interactive Stage 1 runs use /inspect (curated from the manifest for bundled demos, plus deterministic multi-factor fuzzing)",
+    );
 
     // Verified row: no badge, synthesis notes collapsed.
     expect(within(invoice).queryByTestId("partial-convergence")).not.toBeInTheDocument();

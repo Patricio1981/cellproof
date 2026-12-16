@@ -220,7 +220,7 @@ export function BenchmarkSummary({ report }: { report: BenchmarkReport }) {
                 ({formatInt(paired.tournamentPassed)}/{formatInt(paired.totalCases)}) Tournament
               </span>
             </span>
-            <span className="text-xs text-stone-400">vs</span>
+            <span className="text-xs font-medium text-stone-700">vs</span>
             <span data-testid="case-rate-single-shot">
               <span className="text-xl font-semibold text-stone-700">
                 {formatPassRate(paired.singleShotPassed, paired.totalCases)}
@@ -343,15 +343,16 @@ export function Stage4Benchmark({ fetchReport }: Stage4Props) {
         </h2>
         <p className="mt-1 text-sm text-stone-600">Paired metrics on the same oracle cases per workbook. Failures are reported as-is.</p>
         <p className="mt-1 font-mono text-[11px] tabular-nums text-stone-500" data-testid="benchmark-methodology">
-          Case counts here come from manifest-pinned I/O cells and a fixed seed (benchmarks/manifest.json), e.g. 104 on the
+          Benchmark rows use manifest-pinned I/O cells and a fixed seed (benchmarks/manifest.json), e.g. 104 cases on the
           hero and 100 on tiered commission.
           <br />
-          Interactive Stage 1 runs and Replays use /inspect auto-detected I/O, so their suites differ (e.g. 103 on the hero,
-          80 on tiered commission).
+          Interactive Stage 1 runs use /inspect (curated from the manifest for bundled demos, plus deterministic
+          multi-factor fuzzing) and Recorded Replays stream a captured run, so suite sizes depend on the active I/O
+          selection and fuzzing budget rather than being fixed to a single constant.
           <br />
           <span data-testid="hero-case-counts">
-            Hero case counts: Benchmark suite 104 cases · Recorded Replay 103 cases (9 inputs) · Live interactive 80
-            cases (10 inputs).
+            Hero case counts: Benchmark suite 104 cases · Recorded Replay 103 cases (9 inputs) · Live interactive runs
+            vary by selected I/O &amp; fuzzing (default curated Hero: 110 cases, 9 inputs).
           </span>
         </p>
         <p className="mt-1 font-mono text-[11px] tabular-nums text-stone-500" data-testid="benchmark-caveats">
@@ -372,8 +373,9 @@ export function Stage4Benchmark({ fetchReport }: Stage4Props) {
                 {formatInt(uf.ultraFastCalls)}/{formatInt(uf.totalCalls)} Nexus calls ran on Ultra-fast models ({pct}%).
               </span>{" "}
               Speed buys reliability here: measured single-shot latencies of 22.6s–89.2s still fail 8/10 workbooks
-              while the tournament verifies 8/10, and 60/93 Nexus calls on Ultra-fast models make parallel multi-branch
-              generation with counterexample repair practical in minutes.
+              while the tournament verifies 8/10, and {formatInt(uf.ultraFastCalls)}/{formatInt(uf.totalCalls)} Nexus
+              calls on Ultra-fast models make parallel multi-branch generation with counterexample repair practical in
+              minutes.
             </p>
           );
         })()}

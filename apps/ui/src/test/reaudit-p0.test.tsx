@@ -288,11 +288,11 @@ describe("HUD — Ultra-fast badge", () => {
       />,
     );
     const badge = screen.getByTestId("hud-ultrafast-badge");
-    expect(badge).toHaveTextContent("Ultra-fast");
+    expect(badge).toHaveTextContent("Ultra-fast: 4/9 calls");
     expect(badge).toHaveAttribute("data-slot", "hud-ultrafast-badge");
     expect(badge).toHaveAttribute(
       "title",
-      "Routed to Fireworks Ultra-fast open-weight models via Nexus Auto",
+      "Routed 4 of 9 calls to Fireworks Ultra-fast open-weight models via Nexus Auto.",
     );
   });
 
