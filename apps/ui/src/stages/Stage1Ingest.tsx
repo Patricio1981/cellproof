@@ -27,12 +27,32 @@ export interface Stage1Props {
   onOpenBenchmark?: () => void;
 }
 
-/** The four quick-start cards on the hero. */
-const QUICK_DEMOS: Array<{ id: string; title: string; blurb: string }> = [
-  { id: "b2b-print-quote-hero", title: "B2B Print Quote", blurb: "Tiered pricing, rush fees and a verified Order Total." },
-  { id: "tiered-sales-commission", title: "Tiered Sales Commission", blurb: "Commission tiers resolved against a rate table." },
-  { id: "freight-zone-weight-tariff", title: "Freight Zone & Weight Tariff", blurb: "Zone × weight lookup with band rounding." },
-  { id: "easel_fy27_budget", title: "FY27 Budget", blurb: "A quarterly operating budget with roll-ups." },
+/** The four quick-start cards in the hero's bottom Bento row. */
+const QUICK_DEMOS: Array<{ id: string; title: string; category: string; blurb: string }> = [
+  {
+    id: "b2b-print-quote-hero",
+    title: "B2B Print Quote",
+    category: "Pricing",
+    blurb: "Tiered pricing, rush fees and a verified Order Total.",
+  },
+  {
+    id: "tiered-sales-commission",
+    title: "Tiered Sales Commission",
+    category: "Commission",
+    blurb: "Commission tiers resolved against a rate table.",
+  },
+  {
+    id: "freight-zone-weight-tariff",
+    title: "Freight Zone & Weight Tariff",
+    category: "Logistics",
+    blurb: "Zone × weight lookup with band rounding.",
+  },
+  {
+    id: "easel_fy27_budget",
+    title: "FY27 Budget",
+    category: "Budget",
+    blurb: "A quarterly operating budget with roll-ups.",
+  },
 ];
 
 const HERO_STEPS = [
@@ -78,15 +98,15 @@ function DemoPicker({ onLoadDemo, inspecting }: Pick<Stage1Props, "onLoadDemo" |
   const [demoId, setDemoId] = useState<string>(DEMO_WORKBOOKS[0]?.demoWorkbookId ?? "");
   return (
     <div>
-      <label htmlFor="demo-select" className="text-sm font-semibold text-slate-900">
+      <label htmlFor="demo-select" className="text-[11px] font-medium uppercase tracking-wider text-stone-500">
         Preloaded demo workbook
       </label>
-      <div className="mt-2 flex gap-2">
+      <div className="mt-1.5 flex gap-2">
         <select
           id="demo-select"
           value={demoId}
           onChange={(e) => setDemoId(e.target.value)}
-          className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900"
+          className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm text-stone-900"
         >
           {DEMO_WORKBOOKS.map((d) => (
             <option key={d.demoWorkbookId} value={d.demoWorkbookId}>
@@ -122,9 +142,9 @@ function Dropzone({ onUpload, compact = false }: { onUpload: Stage1Props["onUplo
 
   return (
     <div
-      className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed text-center text-sm transition ${
-        compact ? "gap-0.5 border-slate-300 bg-slate-50/60 px-3 py-2" : "gap-1 border-slate-300 bg-white px-6 py-10"
-      } ${dragOver ? "border-emerald-400 bg-emerald-50/40" : "hover:border-emerald-400 hover:bg-emerald-50/40"}`}
+      className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed text-center text-sm transition ${
+        compact ? "gap-0.5 border-stone-300 bg-stone-50/60 px-3 py-2" : "gap-1 border-stone-300 bg-white px-6 py-8"
+      } ${dragOver ? "border-emerald-500 bg-emerald-50/40" : "hover:border-emerald-500 hover:bg-emerald-50/30"}`}
       onDragOver={(e) => {
         e.preventDefault();
         setDragOver(true);
@@ -147,14 +167,14 @@ function Dropzone({ onUpload, compact = false }: { onUpload: Stage1Props["onUplo
       aria-label="Upload an .xlsx workbook"
     >
       {!compact && (
-        <span className="mb-1 flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-500">
+        <span className="mb-1 flex h-10 w-10 items-center justify-center rounded-full border border-stone-200 bg-stone-50 text-stone-500">
           <UploadIcon />
         </span>
       )}
-      <span className={compact ? "text-xs font-medium text-slate-700" : "font-medium text-slate-700"}>
+      <span className={compact ? "text-xs font-medium text-stone-700" : "font-medium text-stone-700"}>
         Drop an .xlsx workbook here
       </span>
-      <span className={compact ? "text-[11px] text-slate-500" : "text-xs text-slate-500"}>
+      <span className={compact ? "text-[11px] text-stone-500" : "text-xs text-stone-500"}>
         or click to browse · macros are never executed
       </span>
       <input
@@ -169,95 +189,132 @@ function Dropzone({ onUpload, compact = false }: { onUpload: Stage1Props["onUplo
   );
 }
 
-function Hero(props: Stage1Props) {
-  const { onLoadDemo, onUpload, onQuickReplay, onOpenBenchmark, inspecting } = props;
+/** Ficha técnica: the hero's evidence module — verified claims with retro-technical micro-labels. */
+function EvidenceCard({ onOpenBenchmark }: Pick<Stage1Props, "onOpenBenchmark">) {
+  const items = [
+    { tag: "ORACLE", value: "Verified against real LibreOffice Calc" },
+    { tag: "BENCHMARK", value: "8/10 suites verified vs 2/10 single-shot" },
+    { tag: "EXPORT", value: "0-dependency offline app.html" },
+  ];
   return (
-    <div className="mx-auto max-w-5xl space-y-6 py-4">
-      <div className="flex flex-col items-center gap-4 text-center">
-        <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800">
-          Powered by Fireworks Nexus Auto · Verified by LibreOffice Calc
-        </span>
-        <h1 className="max-w-3xl text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl">
-          Turn any Excel workbook into a verified web app.
-        </h1>
-        <p className="max-w-2xl text-base leading-relaxed text-slate-600">
-          HyperFormula runs your spreadsheet&apos;s formulas inside an engine. CellProof gives you a standalone app and
-          dependency-free code you own, with the tests that prove it matches.
-        </p>
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          <button
-            type="button"
-            disabled={inspecting}
-            onClick={() => onLoadDemo(DEFAULT_DEMO_ID)}
-            className="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
-          >
-            {inspecting ? "Inspecting…" : "Try Hero Demo (B2B Print Quote)"}
-          </button>
-          {onQuickReplay && (
+    <aside
+      className="flex flex-col justify-between gap-4 rounded-lg border border-stone-200 bg-white p-5 lg:col-span-5"
+      aria-label="Evidence card"
+    >
+      <div>
+        <p className="text-[11px] font-mono uppercase tracking-wider text-stone-500">Evidence</p>
+        <h2 className="mt-1 font-serif text-2xl leading-snug text-stone-900">Proven, not promised.</h2>
+        <dl className="mt-4 divide-y divide-stone-100 border-y border-stone-100">
+          {items.map((item) => (
+            <div key={item.tag} className="flex items-baseline gap-3 py-2.5">
+              <dt className="w-20 shrink-0 font-mono text-[10px] uppercase tracking-wider text-emerald-700">
+                {item.tag}
+              </dt>
+              <dd className="text-sm tabular-nums text-stone-800">{item.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      {onOpenBenchmark && (
+        <button
+          type="button"
+          onClick={onOpenBenchmark}
+          className="self-start text-xs font-medium text-stone-500 underline decoration-stone-300 underline-offset-4 hover:text-emerald-700 hover:decoration-emerald-400"
+        >
+          Measured benchmark: 8/10 verified vs 2/10 single-shot →
+        </button>
+      )}
+    </aside>
+  );
+}
+
+function Hero(props: Stage1Props) {
+  const { onLoadDemo, onUpload, onQuickReplay, inspecting } = props;
+  return (
+    <div className="mx-auto flex max-w-6xl flex-col gap-4 py-4">
+      {/* Bento row 1 — main module (editorial entry) + evidence module (ficha técnica). */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <section className="flex flex-col gap-5 rounded-lg border border-stone-200 bg-white p-5 lg:col-span-7">
+          <div>
+            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800">
+              Powered by Fireworks Nexus Auto · Verified by LibreOffice Calc
+            </span>
+            <h1 className="mt-3 max-w-xl font-serif text-4xl leading-[1.1] tracking-tight text-stone-900 sm:text-5xl">
+              Turn any Excel workbook into a verified web app.
+            </h1>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-stone-600">
+              HyperFormula runs your spreadsheet&apos;s formulas inside an engine. CellProof gives you a standalone app
+              and dependency-free code you own, with the tests that prove it matches.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
-              onClick={onQuickReplay}
               disabled={inspecting}
-              title="Replays a real recorded live run of the hero demo — zero API quota needed, clearly labeled as a recording."
-              className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:border-emerald-400 hover:bg-emerald-50/40 disabled:opacity-50"
+              onClick={() => onLoadDemo(DEFAULT_DEMO_ID)}
+              className="rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
             >
-              Watch Instant Replay (0 quota)
+              {inspecting ? "Inspecting…" : "Try Hero Demo (B2B Print Quote)"}
             </button>
-          )}
-          {onOpenBenchmark && (
-            <button
-              type="button"
-              onClick={onOpenBenchmark}
-              className="rounded-full px-3 py-1.5 text-xs font-medium text-slate-500 underline decoration-slate-300 underline-offset-4 hover:text-emerald-700 hover:decoration-emerald-400"
-            >
-              Measured benchmark: 8/10 verified vs 2/10 single-shot →
-            </button>
-          )}
+            {onQuickReplay && (
+              <button
+                type="button"
+                onClick={onQuickReplay}
+                disabled={inspecting}
+                title="Replays a real recorded live run of the hero demo — zero API quota needed, clearly labeled as a recording."
+                className="rounded-lg border border-stone-300 bg-white px-5 py-2.5 text-sm font-semibold text-stone-700 hover:border-emerald-500 hover:bg-emerald-50/40 disabled:opacity-50"
+              >
+                Watch Instant Replay (0 quota)
+              </button>
+            )}
+          </div>
+
+          <Dropzone onUpload={onUpload} />
+        </section>
+
+        <div className="flex flex-col gap-4 lg:col-span-5">
+          <EvidenceCard onOpenBenchmark={props.onOpenBenchmark} />
+          {/* Classic selector preserved for existing flows. */}
+          <div className="rounded-lg border border-stone-200 bg-white p-4">
+            <DemoPicker onLoadDemo={onLoadDemo} inspecting={inspecting} />
+          </div>
         </div>
       </div>
 
-      <ol className="grid gap-3 sm:grid-cols-3">
+      {/* Editorial rhythm strip — the three-step flow with retro-technical numbering. */}
+      <ol className="grid gap-4 sm:grid-cols-3">
         {HERO_STEPS.map((s) => (
-          <li key={s.n} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">Step {s.n}</p>
-            <p className="mt-1 text-sm font-semibold text-slate-900">{s.title}</p>
-            <p className="mt-1 text-xs leading-relaxed text-slate-600">{s.blurb}</p>
+          <li key={s.n} className="rounded-lg border border-stone-200 bg-white p-4">
+            <p className="flex items-baseline gap-2">
+              <span className="font-mono text-[11px] tabular-nums text-emerald-700">
+                {String(s.n).padStart(2, "0")}
+              </span>
+              <span className="text-sm font-semibold text-stone-900">{s.title}</span>
+            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-stone-600">{s.blurb}</p>
           </li>
         ))}
       </ol>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm" aria-label="Pick a preloaded workbook">
-          <h2 className="text-sm font-semibold text-slate-900">Pick a preloaded workbook</h2>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            {QUICK_DEMOS.map((d) => (
-              <button
-                key={d.id}
-                type="button"
-                disabled={inspecting}
-                onClick={() => onLoadDemo(d.id)}
-                className="flex flex-col rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-left transition hover:border-emerald-400 hover:bg-emerald-50/40 disabled:opacity-50"
-              >
-                <span className="text-sm font-semibold text-slate-900">{d.title}</span>
-                <span className="mt-0.5 text-xs leading-snug text-slate-500">{d.blurb}</span>
-              </button>
-            ))}
-          </div>
-          <div className="mt-4 border-t border-slate-200 pt-3">
-            <DemoPicker onLoadDemo={onLoadDemo} inspecting={inspecting} />
-          </div>
-        </section>
-
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm" aria-label="Upload your own workbook">
-          <h2 className="text-sm font-semibold text-slate-900">Upload your own .xlsx</h2>
-          <div className="mt-3">
-            <Dropzone onUpload={onUpload} />
-          </div>
-          <p className="mt-3 text-xs leading-relaxed text-slate-500">
-            Formulas are inspected and audited locally in the engine; macros are never executed. External links and
-            unsupported functions are reported honestly before any run.
-          </p>
-        </section>
+      {/* Bento row 2 — four uniform demo cards. */}
+      <div>
+        <h2 className="text-sm font-semibold text-stone-900">Pick a preloaded workbook</h2>
+        <div className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {QUICK_DEMOS.map((d) => (
+            <button
+              key={d.id}
+              type="button"
+              disabled={inspecting}
+              onClick={() => onLoadDemo(d.id)}
+              className="flex flex-col rounded-lg border border-stone-200 bg-white p-4 text-left transition hover:border-emerald-500 hover:bg-emerald-50/30 disabled:opacity-50"
+            >
+              <span className="font-mono text-[11px] uppercase tracking-wider text-stone-500">{d.category}</span>
+              <span className="mt-1.5 text-sm font-semibold text-stone-900">{d.title}</span>
+              <span className="mt-1 text-xs leading-snug text-stone-500">{d.blurb}</span>
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -265,7 +322,7 @@ function Hero(props: Stage1Props) {
 
 function CompactBar({ onLoadDemo, onUpload, inspecting }: Pick<Stage1Props, "onLoadDemo" | "onUpload" | "inspecting">) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+    <div className="rounded-lg border border-stone-200 bg-white p-3">
       <div className="grid items-center gap-3 md:grid-cols-2">
         <DemoPicker onLoadDemo={onLoadDemo} inspecting={inspecting} />
         <Dropzone onUpload={onUpload} compact />
@@ -295,19 +352,22 @@ function ConfigPanel(props: Stage1Props & { inspect: InspectResponse; config: St
   };
 
   return (
-    <aside className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm" aria-label="Run configuration">
+    <aside
+      className="flex flex-col gap-4 rounded-lg border border-stone-200 bg-white p-3"
+      aria-label="Run configuration"
+    >
       <div className="space-y-2">
         <button
           type="button"
           disabled={!canRun}
           onClick={onRun}
-          className="w-full rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="w-full rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {runBusy ? "Starting…" : "Run Speculative Tournament"}
         </button>
         {blocked && <p className="text-xs text-rose-700">Resolve the blocking issues in the Formula Audit first.</p>}
         {!blocked && (enabledInputs === 0 || enabledOutputs === 0) && (
-          <p className="text-xs text-slate-500">Select at least one input and one output.</p>
+          <p className="text-xs text-stone-500">Select at least one input and one output.</p>
         )}
 
         {runError && (
@@ -328,7 +388,7 @@ function ConfigPanel(props: Stage1Props & { inspect: InspectResponse; config: St
           className={`w-full rounded-lg border px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50 ${
             highlightReplay
               ? "border-amber-400 bg-amber-50 font-semibold text-amber-900 ring-2 ring-amber-400/60"
-              : "border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50"
+              : "border-stone-300 bg-white text-stone-700 hover:border-stone-400 hover:bg-stone-50"
           }`}
         >
           Replay Recorded Live Run
@@ -342,23 +402,23 @@ function ConfigPanel(props: Stage1Props & { inspect: InspectResponse; config: St
       </div>
 
       <section>
-        <h3 className="text-sm font-semibold text-slate-900">
-          Inputs <span className="text-xs font-normal text-slate-500">({enabledInputs} selected)</span>
+        <h3 className="text-sm font-semibold text-stone-900">
+          Inputs <span className="text-xs font-normal tabular-nums text-stone-500">({enabledInputs} selected)</span>
         </h3>
-        {config.inputs.length === 0 && <p className="mt-1 text-xs text-slate-500">No input cells were detected.</p>}
+        {config.inputs.length === 0 && <p className="mt-1 text-xs text-stone-500">No input cells were detected.</p>}
         <ul className="mt-1 max-h-48 space-y-1.5 overflow-y-auto">
           {config.inputs.map((i) => (
-            <li key={i.id} className="rounded-lg border border-slate-200 bg-slate-50/70 p-1.5">
-              <label className="flex items-center gap-2 text-xs text-slate-700">
+            <li key={i.id} className="rounded-lg border border-stone-200 bg-stone-50/70 p-1.5">
+              <label className="flex items-center gap-2 text-xs text-stone-700">
                 <input type="checkbox" checked={i.enabled} onChange={(e) => setInput(i.id, { enabled: e.target.checked })} />
                 <span className="h-2 w-2 rounded-sm bg-sky-500" aria-hidden />
                 <span className="font-medium">{i.label}</span>
                 {i.label.trim().toLowerCase() !== i.cellRef.trim().toLowerCase() && (
-                  <span className="ml-auto font-mono text-slate-500">{i.cellRef}</span>
+                  <span className="ml-auto font-mono text-stone-500">{i.cellRef}</span>
                 )}
               </label>
               {i.valueType === "number" && i.enabled && (
-                <div className="mt-1 flex items-center gap-2 pl-6 text-xs text-slate-500">
+                <div className="mt-1 flex items-center gap-2 pl-6 text-xs text-stone-500">
                   <label className="flex items-center gap-1">
                     min
                     <input
@@ -366,7 +426,7 @@ function ConfigPanel(props: Stage1Props & { inspect: InspectResponse; config: St
                       aria-label={`${i.label} min`}
                       defaultValue={i.min ?? ""}
                       onBlur={(e) => setInput(i.id, { min: parseBound(e.target.value) })}
-                      className="w-20 rounded border border-slate-300 bg-white px-1 py-0.5 text-slate-900"
+                      className="w-20 rounded border border-stone-300 bg-white px-1 py-0.5 tabular-nums text-stone-900"
                     />
                   </label>
                   <label className="flex items-center gap-1">
@@ -376,13 +436,13 @@ function ConfigPanel(props: Stage1Props & { inspect: InspectResponse; config: St
                       aria-label={`${i.label} max`}
                       defaultValue={i.max ?? ""}
                       onBlur={(e) => setInput(i.id, { max: parseBound(e.target.value) })}
-                      className="w-20 rounded border border-slate-300 bg-white px-1 py-0.5 text-slate-900"
+                      className="w-20 rounded border border-stone-300 bg-white px-1 py-0.5 tabular-nums text-stone-900"
                     />
                   </label>
                 </div>
               )}
               {i.valueType === "enum" && i.enumOptions && (
-                <p className="mt-1 truncate pl-6 text-[11px] text-slate-500">Options: {i.enumOptions.join(", ")}</p>
+                <p className="mt-1 truncate pl-6 text-[11px] text-stone-500">Options: {i.enumOptions.join(", ")}</p>
               )}
             </li>
           ))}
@@ -390,19 +450,20 @@ function ConfigPanel(props: Stage1Props & { inspect: InspectResponse; config: St
       </section>
 
       <section>
-        <h3 className="text-sm font-semibold text-slate-900">
-          Outputs <span className="text-xs font-normal text-slate-500">({enabledOutputs} selected)</span>
+        <h3 className="text-sm font-semibold text-stone-900">
+          Outputs{" "}
+          <span className="text-xs font-normal tabular-nums text-stone-500">({enabledOutputs} selected)</span>
         </h3>
-        {config.outputs.length === 0 && <p className="mt-1 text-xs text-slate-500">No output cells were detected.</p>}
+        {config.outputs.length === 0 && <p className="mt-1 text-xs text-stone-500">No output cells were detected.</p>}
         <ul className="mt-1 max-h-48 space-y-1.5 overflow-y-auto">
           {config.outputs.map((o) => (
             <li key={o.id}>
-              <label className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-1.5 text-xs text-slate-700">
+              <label className="flex items-center gap-2 rounded-lg border border-stone-200 bg-stone-50/70 p-1.5 text-xs text-stone-700">
                 <input type="checkbox" checked={o.enabled} onChange={(e) => setOutput(o.id, e.target.checked)} />
                 <span className="h-2 w-2 rounded-sm bg-emerald-500" aria-hidden />
                 <span className="font-medium">{o.label}</span>
                 {o.label.trim().toLowerCase() !== o.cellRef.trim().toLowerCase() && (
-                  <span className="ml-auto font-mono text-slate-500">{o.cellRef}</span>
+                  <span className="ml-auto font-mono text-stone-500">{o.cellRef}</span>
                 )}
               </label>
             </li>
@@ -411,18 +472,18 @@ function ConfigPanel(props: Stage1Props & { inspect: InspectResponse; config: St
       </section>
 
       <section className="space-y-2">
-        <label className="flex items-center justify-between gap-2 text-xs text-slate-600">
+        <label className="flex items-center justify-between gap-2 text-xs text-stone-600">
           Tolerance
           <select
             value={config.toleranceMode}
             onChange={(e) => onConfigChange({ ...config, toleranceMode: e.target.value as StudioConfig["toleranceMode"] })}
-            className="rounded border border-slate-300 bg-white px-2 py-1 text-slate-900"
+            className="rounded border border-stone-300 bg-white px-2 py-1 text-stone-900"
           >
             <option value="standard">Standard 1e-9</option>
             <option value="finance">Finance 1e-6</option>
           </select>
         </label>
-        <label className="flex items-center justify-between gap-2 text-xs text-slate-600">
+        <label className="flex items-center justify-between gap-2 text-xs text-stone-600">
           Race vs Single-shot
           <input
             type="checkbox"
@@ -460,12 +521,12 @@ export function Stage1Ingest(props: Stage1Props) {
       {inspect && config && (
         <div className="grid min-h-0 gap-3 lg:grid-cols-[minmax(0,1fr)_350px]">
           <div className="flex min-w-0 flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
-              <span className="font-medium text-slate-900">{inspect.filename}</span>
-              <span className="font-mono" title="SHA-256 of the raw .xlsx bytes">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-stone-500">
+              <span className="font-medium text-stone-900">{inspect.filename}</span>
+              <span className="font-mono tabular-nums" title="SHA-256 of the raw .xlsx bytes">
                 {inspect.workbookHash.slice(0, 12)}…
               </span>
-              <span>Inspected in {formatMs(inspect.inspectLatencyMs)}</span>
+              <span className="tabular-nums">Inspected in {formatMs(inspect.inspectLatencyMs)}</span>
               <span className="flex items-center gap-1">
                 <span className="h-2 w-2 rounded-sm bg-sky-500" /> Input
               </span>
@@ -482,8 +543,11 @@ export function Stage1Ingest(props: Stage1Props) {
               />
             </div>
             {selected && (
-              <div className="rounded-xl border border-slate-200 bg-white p-2 font-mono text-xs text-slate-700 shadow-sm" aria-label="Cell inspector">
-                <span className="text-slate-900">{toCellRef(selected.sheet, selected.row, selected.col)}</span>
+              <div
+                className="rounded-lg border border-stone-200 bg-white p-2 font-mono text-xs tabular-nums text-stone-700"
+                aria-label="Cell inspector"
+              >
+                <span className="text-stone-900">{toCellRef(selected.sheet, selected.row, selected.col)}</span>
                 {" · "}
                 {selected.cell?.rawFormula ? `formula ${selected.cell.rawFormula}` : "literal"}
                 {" · cached value "}

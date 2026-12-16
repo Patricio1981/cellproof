@@ -53,12 +53,13 @@ function InputControl({
 }) {
   const label = spec?.label ?? fieldId;
   const id = `input-${fieldId}`;
-  const cls = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20";
+  const cls =
+    "w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm tabular-nums text-stone-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20";
   const type = spec?.valueType ?? "string";
 
   if (type === "boolean") {
     return (
-      <label className="flex items-center gap-2 text-sm text-slate-800" htmlFor={id}>
+      <label className="flex items-center gap-2 text-sm text-stone-800" htmlFor={id}>
         <input
           id={id}
           type="checkbox"
@@ -118,10 +119,10 @@ function InputControl({
 
   return (
     <div className="flex flex-col gap-0.5">
-      <label htmlFor={id} className="text-xs text-slate-700">
+      <label htmlFor={id} className="text-xs text-stone-700">
         {label}
         {spec?.cellRef && label.trim().toLowerCase() !== spec.cellRef.trim().toLowerCase() && (
-          <span className="ml-1 font-mono text-[10px] text-slate-500">{spec.cellRef}</span>
+          <span className="ml-1 font-mono text-[10px] text-stone-500">{spec.cellRef}</span>
         )}
       </label>
       {control}
@@ -132,7 +133,7 @@ function InputControl({
 /** Subtle monospace cell address, shown only when the visible label is not already that address. */
 function CellRefTag({ label, cellRef }: { label: string; cellRef: string }) {
   if (label.trim().toLowerCase() === cellRef.trim().toLowerCase()) return null;
-  return <span className="ml-1 font-mono text-[10px] font-normal text-slate-500">{cellRef}</span>;
+  return <span className="ml-1 font-mono text-[10px] font-normal tabular-nums text-stone-500">{cellRef}</span>;
 }
 
 export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stage3Props) {
@@ -251,7 +252,7 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
 
   if (!completed || !inspect) {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
+      <div className="rounded-lg border border-stone-200 bg-white p-8 text-center text-sm text-stone-500">
         The verified app appears here once a tournament run completes.
       </div>
     );
@@ -260,7 +261,7 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
   if (!artifact) {
     return (
       <div className="flex flex-col gap-3">
-        <section role="alert" className="rounded-xl border-2 border-rose-300 bg-rose-50 p-3 shadow-sm">
+        <section role="alert" className="rounded-lg border border-rose-300 bg-rose-50 p-3">
           <h2 className="text-base font-bold text-rose-900">No verified implementation found</h2>
           <p className="mt-1 text-sm text-rose-800">
             No app is generated from an unverified candidate. See Stage 2 for the best candidate&apos;s divergences.
@@ -316,7 +317,7 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
     <div className="grid min-h-0 gap-3 lg:grid-cols-2">
       {/* Left: read-only original workbook with deterministic lineage */}
       <div className="flex min-w-0 flex-col gap-2">
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-stone-500">
           Original workbook (read-only). Click an output card to trace its upstream cells through the oracle&apos;s
           dependency graph.
         </p>
@@ -335,12 +336,16 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
         </div>
 
         {lineage && selectedCard && (
-          <section ref={lineageRef} className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 shadow-sm" aria-label="Why this value?">
+          <section
+            ref={lineageRef}
+            className="rounded-lg border border-amber-200 bg-amber-50/60 p-3"
+            aria-label="Why this value?"
+          >
             <h3 className="text-sm font-semibold text-amber-900">
               Why this value? — {labelFor(selectedCard)}
               <CellRefTag label={labelFor(selectedCard)} cellRef={selectedCard.cellRef} />
             </h3>
-            <p className="text-[11px] text-slate-600">
+            <p className="text-[11px] text-stone-600">
               Deterministic lineage from the workbook&apos;s dependency graph · values from{" "}
               {intermediates.source === "live"
                 ? `${oracleName} for the inputs sent at the last Compare Live (${live?.at.toLocaleTimeString("en-US")})`
@@ -371,13 +376,13 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
               {breadcrumb.map((item) => (
                 <li
                   key={`${item.step.ref}-${item.step.depth}`}
-                  className="flex flex-wrap items-baseline gap-2 font-mono text-xs"
+                  className="flex flex-wrap items-baseline gap-2 font-mono text-xs tabular-nums"
                   style={{ paddingLeft: `${Math.min(item.step.depth, 8) * 12}px` }}
                   data-testid="lineage-step"
                 >
-                  <span className="text-slate-900">{item.step.ref}</span>
+                  <span className="text-stone-900">{item.step.ref}</span>
                   {item.step.isRange ? (
-                    <span className="text-slate-600">
+                    <span className="text-stone-600">
                       range · {item.step.cellCount} cells{item.step.rangeTruncated ? " (truncated)" : ""}
                     </span>
                   ) : (
@@ -386,21 +391,21 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
                       <span className="text-amber-800" data-testid="lineage-value">
                         = {item.value ? formatCellValue(item.value) : "N/A"}
                       </span>
-                      <span className="text-[10px] text-slate-500">{SOURCE_LABELS[item.source]}</span>
+                      <span className="text-[10px] text-stone-500">{SOURCE_LABELS[item.source]}</span>
                     </>
                   )}
                 </li>
               ))}
             </ol>
-            <details className="mt-3 rounded-lg border border-slate-200 bg-white/70 p-2" data-testid="candidate-debug-trace">
-              <summary className="cursor-pointer text-xs text-slate-600">Candidate Debug Trace</summary>
-              <p className="mt-1 text-[11px] text-slate-500">
+            <details className="mt-3 rounded-lg border border-stone-200 bg-white/70 p-2" data-testid="candidate-debug-trace">
+              <summary className="cursor-pointer text-xs text-stone-600">Candidate Debug Trace</summary>
+              <p className="mt-1 text-[11px] text-stone-500">
                 Self-reported by the generated code. Not used for lineage and not verified.
               </p>
               {debugTrace.length === 0 ? (
-                <p className="mt-1 text-xs text-slate-500">No trace reported for this output.</p>
+                <p className="mt-1 text-xs text-stone-500">No trace reported for this output.</p>
               ) : (
-                <ol className="mt-1 space-y-0.5 font-mono text-[11px] text-slate-600">
+                <ol className="mt-1 space-y-0.5 font-mono text-[11px] text-stone-600">
                   {debugTrace.map((t, i) => (
                     <li key={`${t.cellRef}-${i}`}>
                       {t.cellRef} · {t.label}
@@ -416,14 +421,16 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
 
       {/* Right: fixed React shell driven by uiConfig + live calculate() */}
       <div className="flex min-w-0 flex-col gap-3">
-        <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm" aria-label="Verified app">
-          <h2 className="text-lg font-semibold text-slate-900">{ui.title}</h2>
-          <p className="text-sm text-slate-500">{ui.description}</p>
+        <section className="rounded-lg border border-stone-200 bg-white p-3" aria-label="Verified app">
+          <h2 className="font-serif text-2xl leading-tight text-stone-900">{ui.title}</h2>
+          <p className="text-sm text-stone-500">{ui.description}</p>
 
           <div className="mt-3 grid gap-3 md:grid-cols-2">
             {ui.inputGroups.map((group) => (
-              <fieldset key={group.groupName} className="rounded-lg border border-slate-200 bg-slate-50/60 p-2">
-                <legend className="px-1 text-xs font-medium text-slate-600">{group.groupName}</legend>
+              <fieldset key={group.groupName} className="rounded-lg border border-stone-200 bg-stone-50/60 p-2">
+                <legend className="px-1 text-[11px] font-medium uppercase tracking-wider text-stone-500">
+                  {group.groupName}
+                </legend>
                 <div className="flex flex-col gap-2">
                   {group.fieldIds.map((fid) => (
                     <InputControl
@@ -451,7 +458,7 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
               const selected = card.outputId === selectedOutputId;
               const primary = isPrimary(card);
               const label = labelFor(card);
-              const base = primary ? "bg-emerald-50/70 border-emerald-300" : "bg-white border-slate-200 hover:border-slate-300";
+              const base = primary ? "bg-emerald-50/70 border-emerald-300" : "bg-white border-stone-200 hover:border-stone-300";
               return (
                 <button
                   key={card.outputId}
@@ -459,17 +466,25 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
                   onClick={() => setSelectedOutputId(card.outputId)}
                   data-testid={`output-card-${card.outputId}`}
                   data-primary={primary ? "true" : undefined}
-                  className={`rounded-lg border p-3 text-left shadow-sm transition ${
+                  className={`rounded-lg border p-3 text-left transition ${
                     selected ? "border-amber-400 bg-amber-50 ring-2 ring-amber-200" : base
                   } ${primary ? "sm:col-span-2" : ""}`}
                   title="Why this value? Click to trace its lineage"
                 >
-                  <span className="block text-xs text-slate-500">
+                  <span
+                    className={`block ${
+                      primary
+                        ? "text-[11px] font-medium uppercase tracking-wider text-emerald-800"
+                        : "text-xs text-stone-500"
+                    }`}
+                  >
                     {label}
                     <CellRefTag label={label} cellRef={card.cellRef} />
                   </span>
                   <span
-                    className={`block font-mono ${primary ? "text-2xl font-bold text-emerald-800" : "text-lg font-semibold text-slate-900"}`}
+                    className={`block font-mono tabular-nums ${
+                      primary ? "text-2xl font-bold text-emerald-800" : "text-lg font-semibold text-stone-900"
+                    }`}
                     data-testid={`output-value-${card.outputId}`}
                   >
                     {result ? formatDisplayValue(value, ui.formatting[card.outputId]) : "…"}
@@ -481,19 +496,19 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
           </div>
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm" aria-label="Compare Live vs LibreOffice">
+        <section className="rounded-lg border border-stone-200 bg-white p-3" aria-label="Compare Live vs LibreOffice">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={runCompare}
               disabled={liveBusy || !result}
-              className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+              className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
             >
               {liveBusy ? "Comparing…" : "Compare Live vs LibreOffice"}
             </button>
             {live && (
               <span
-                className={`rounded border px-2 py-0.5 text-xs font-semibold ${
+                className={`rounded border px-2 py-0.5 text-xs font-semibold tabular-nums ${
                   diffCount === 0
                     ? "border-emerald-200 bg-emerald-50 text-emerald-800"
                     : "border-rose-300 bg-rose-600 text-white"
@@ -504,7 +519,7 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
               </span>
             )}
             {live && (
-              <span className="text-[11px] text-slate-500">
+              <span className="font-mono text-[11px] tabular-nums text-stone-500">
                 {oracleName} · {live.response.oracleEngineUsed} · {formatMs(live.response.oracleLatencyMs)}
               </span>
             )}
@@ -519,7 +534,7 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
           )}
           {live && (
             <table className="mt-2 w-full text-left text-xs" aria-label="Live comparison">
-              <thead className="border-b border-slate-200 text-slate-500">
+              <thead className="border-b border-stone-200 text-stone-500">
                 <tr>
                   <th className="py-1 font-medium">Output</th>
                   <th className="py-1 font-medium">App (this browser)</th>
@@ -529,13 +544,13 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
               </thead>
               <tbody className="font-mono">
                 {compareRows.map((r) => (
-                  <tr key={r.card.outputId} className="border-b border-slate-100 last:border-0">
-                    <td className="py-1 text-slate-700">
+                  <tr key={r.card.outputId} className="border-b border-stone-100 last:border-0">
+                    <td className="py-1 text-stone-700">
                       {labelFor(r.card)}
                       <CellRefTag label={labelFor(r.card)} cellRef={r.card.cellRef} />
                     </td>
-                    <td className="py-1 text-slate-900">{formatCellValue(r.actual)}</td>
-                    <td className="py-1 text-slate-900">{formatCellValue(r.expected)}</td>
+                    <td className="py-1 tabular-nums text-stone-900">{formatCellValue(r.actual)}</td>
+                    <td className="py-1 tabular-nums text-stone-900">{formatCellValue(r.expected)}</td>
                     <td className={`py-1 font-semibold ${r.match ? "text-emerald-700" : "text-rose-700"}`}>
                       {r.match ? "Match" : "Diff"}
                     </td>

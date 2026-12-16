@@ -1,7 +1,9 @@
 @import "tailwindcss";
 
 @theme {
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Instrument Serif", "Newsreader", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 :root {
@@ -13,6 +15,11 @@ html,
 body,
 #root {
   height: 100%;
+}
+
+/* Retro-technical rhythm: every monospace (cell refs, formulas, telemetry) aligns numerically. */
+.font-mono {
+  font-variant-numeric: tabular-nums;
 }
 
 :focus-visible {

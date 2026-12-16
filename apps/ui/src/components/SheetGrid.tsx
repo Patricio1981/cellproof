@@ -52,7 +52,7 @@ export function SheetGrid({
   }, [sheet]);
 
   if (!sheet) {
-    return <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">No sheets to display.</div>;
+    return <div className="rounded-lg border border-stone-200 bg-white p-6 text-sm text-stone-500">No sheets to display.</div>;
   }
 
   const rows = Math.min(Math.max(sheet.maxRow, 1), maxRows);
@@ -61,36 +61,36 @@ export function SheetGrid({
   const selectedCell = selected ? cellMap.get(`${selected.row}:${selected.col}`) : undefined;
 
   return (
-    <div className="flex h-full max-h-full min-h-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm" aria-label={label}>
+    <div className="flex h-full max-h-full min-h-0 flex-col overflow-hidden rounded-lg border border-stone-200 bg-white" aria-label={label}>
       {/* Formula bar */}
       <div
-        className="flex items-center gap-2 border-b border-slate-200 bg-slate-50 px-2 py-1.5 font-mono text-xs text-slate-700"
+        className="flex items-center gap-2 border-b border-stone-200 bg-stone-50 px-2 py-1.5 font-mono text-xs text-stone-700"
         data-testid="formula-bar"
       >
-        <span className="min-w-24 rounded border border-slate-200 bg-white px-2 py-0.5 text-slate-700">
+        <span className="min-w-24 rounded border border-stone-200 bg-white px-2 py-0.5 text-stone-700">
           {selected ? toCellRef(sheet.name, selected.row, selected.col) : "—"}
         </span>
-        <span className="text-slate-500">fx</span>
-        <span className="truncate text-slate-900" title={selectedCell?.rawFormula ?? selectedCell?.formattedValue}>
+        <span className="text-stone-500">fx</span>
+        <span className="truncate text-stone-900" title={selectedCell?.rawFormula ?? selectedCell?.formattedValue}>
           {selectedCell?.rawFormula ?? (selectedCell ? selectedCell.formattedValue || formatCellValue(selectedCell.cachedValue) : "")}
         </span>
         {selectedCell?.rawFormula && (
-          <span className="ml-auto shrink-0 text-slate-500">
+          <span className="ml-auto shrink-0 text-stone-500">
             cached: {selectedCell.formattedValue || formatCellValue(selectedCell.cachedValue)}
           </span>
         )}
         {readOnly && (
-          <span className="ml-auto shrink-0 rounded bg-slate-200 px-1.5 text-[10px] uppercase text-slate-600">Read-only</span>
+          <span className="ml-auto shrink-0 rounded bg-stone-200 px-1.5 text-[10px] uppercase text-stone-600">Read-only</span>
         )}
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto" tabIndex={0} aria-label={`Sheet ${sheet.name} grid`}>
         <table className="border-collapse font-mono text-xs" role="grid" aria-label={`Sheet ${sheet.name}`}>
-          <thead className="sticky top-0 z-10 bg-slate-100">
+          <thead className="sticky top-0 z-10 bg-stone-100">
             <tr>
-              <th className="sticky left-0 z-20 w-10 border border-slate-300 bg-slate-100" />
+              <th className="sticky left-0 z-20 w-10 border border-stone-300 bg-stone-100" />
               {Array.from({ length: cols }, (_, i) => (
-                <th key={i} className="min-w-20 border border-slate-300 bg-slate-100 px-1 font-medium text-slate-600">
+                <th key={i} className="min-w-20 border border-stone-300 bg-stone-100 px-1 font-medium text-stone-600">
                   {colToLetters(i + 1)}
                 </th>
               ))}
@@ -101,7 +101,7 @@ export function SheetGrid({
               const row = r + 1;
               return (
                 <tr key={row}>
-                  <th className="sticky left-0 z-10 border border-slate-300 bg-slate-100 px-1 text-right font-medium text-slate-600">
+                  <th className="sticky left-0 z-10 border border-stone-300 bg-stone-100 px-1 text-right font-medium text-stone-600">
                     {row}
                   </th>
                   {Array.from({ length: cols }, (_, c) => {
@@ -114,7 +114,7 @@ export function SheetGrid({
                     const isRoot = lineageRootKey === key;
                     const isSelected = selected?.row === row && selected.col === col;
                     const role = isOutput ? "output" : isInput ? "input" : undefined;
-                    let cls = "max-w-48 truncate border border-slate-200 bg-white px-1.5 py-0.5 text-slate-800 cursor-default";
+                    let cls = "max-w-48 truncate border border-stone-200 bg-white px-1.5 py-0.5 text-stone-800 cursor-default";
                     if (isInput) cls += " bg-sky-50 text-sky-900";
                     if (isOutput) cls += " bg-emerald-50 text-emerald-900 font-medium";
                     if (inLineage && !isInput && !isOutput) cls += " bg-amber-50";
@@ -146,7 +146,7 @@ export function SheetGrid({
         </table>
       </div>
 
-      <div className="flex items-center gap-1 overflow-x-auto border-t border-slate-200 bg-slate-50 px-1 py-1" role="tablist" aria-label="Sheets">
+      <div className="flex items-center gap-1 overflow-x-auto border-t border-stone-200 bg-stone-50 px-1 py-1" role="tablist" aria-label="Sheets">
         {sheets.map((s) => {
           const count = lineageCounts?.get(s.name) ?? 0;
           const isActive = s.name === sheet.name;
@@ -159,8 +159,8 @@ export function SheetGrid({
               onClick={() => setActive(s.name)}
               className={`whitespace-nowrap rounded px-2 py-0.5 text-xs ${
                 isActive
-                  ? "border border-slate-300 bg-white font-medium text-slate-900"
-                  : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                  ? "border border-stone-300 bg-white font-medium text-stone-900"
+                  : "text-stone-500 hover:bg-stone-100 hover:text-stone-900"
               }`}
             >
               {s.name}
@@ -173,7 +173,7 @@ export function SheetGrid({
           );
         })}
         {truncated && (
-          <span className="ml-auto whitespace-nowrap px-2 text-[10px] text-slate-500">
+          <span className="ml-auto whitespace-nowrap px-2 text-[10px] text-stone-500">
             Showing first {rows} rows × {cols} columns of {sheet.maxRow} × {sheet.maxCol}
           </span>
         )}

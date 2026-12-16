@@ -25,9 +25,9 @@ function Chip({ name, tone, title }: { name: string; tone: "green" | "amber" | "
 export function FormulaAuditCard({ audit }: { audit: FormulaAudit }) {
   const blocking = isAuditBlocking(audit);
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm" aria-label="Formula Audit">
+    <section className="rounded-lg border border-stone-200 bg-white p-3" aria-label="Formula Audit">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-slate-900">Formula Audit</h3>
+        <h3 className="text-sm font-semibold text-stone-900">Formula Audit</h3>
         <span className={`text-xs font-medium ${blocking ? "text-rose-700" : "text-emerald-700"}`}>
           {blocking ? "Blocked — cannot be verified" : "Ready to verify"}
         </span>
@@ -58,10 +58,10 @@ export function FormulaAuditCard({ audit }: { audit: FormulaAudit }) {
 
       <div className="mt-3 space-y-2">
         <div>
-          <p className="text-[10px] uppercase tracking-wider text-slate-500">Supported</p>
+          <p className="text-[10px] uppercase tracking-wider text-stone-500">Supported</p>
           <div className="mt-1 flex flex-wrap gap-1">
             {audit.whitelistedFunctions.length === 0 ? (
-              <span className="text-xs text-slate-500">No functions detected</span>
+              <span className="text-xs text-stone-500">No functions detected</span>
             ) : (
               audit.whitelistedFunctions.map((f) => <Chip key={f} name={f} tone="green" />)
             )}

@@ -15,18 +15,21 @@ export interface HudProps {
 }
 
 const STATUS_STYLES: Record<HudStatus, string> = {
-  Idle: "bg-slate-100 text-slate-700",
-  Running: "bg-sky-600 text-white animate-pulse",
-  Verified: "bg-emerald-600 text-white",
-  Unverified: "bg-rose-600 text-white",
-  Error: "bg-rose-600 text-white",
+  Idle: "border border-stone-200 bg-stone-100 text-stone-700",
+  Running: "bg-sky-700 text-white animate-pulse",
+  Verified: "bg-emerald-700 text-white",
+  Unverified: "bg-rose-700 text-white",
+  Error: "bg-rose-700 text-white",
 };
 
 function Metric({ label, value, title }: { label: string; value: string; title?: string }) {
   return (
     <div className="flex flex-col leading-tight" title={title}>
-      <span className="text-[10px] uppercase tracking-wider text-slate-500">{label}</span>
-      <span className="font-mono text-sm text-slate-900" data-testid={`hud-${label.toLowerCase().replace(/[^a-z]+/g, "-")}`}>
+      <span className="text-[10px] uppercase tracking-wider text-stone-500">{label}</span>
+      <span
+        className="font-mono text-sm tabular-nums text-stone-900"
+        data-testid={`hud-${label.toLowerCase().replace(/[^a-z]+/g, "-")}`}
+      >
         {value}
       </span>
     </div>
@@ -55,14 +58,14 @@ export function Hud({ status, isRecordedReplay, calls, cumulative, apiKey, onApi
 
   return (
     <header
-      className="sticky top-0 z-30 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-slate-200 bg-white/95 px-4 py-2 backdrop-blur"
+      className="sticky top-0 z-30 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-stone-200 bg-white/95 px-4 py-2 backdrop-blur-sm"
       aria-label="Nexus Auto Telemetry HUD"
     >
       <div className="flex items-center gap-2.5">
         <BrandMark />
         <div className="flex flex-col leading-tight">
-          <span className="font-semibold tracking-tight text-slate-900">CellProof</span>
-          <span className="text-[11px] text-slate-500">Verified Excel → Web App</span>
+          <span className="text-sm font-semibold tracking-tight text-stone-900">CellProof</span>
+          <span className="text-[11px] text-stone-500">Verified Excel → Web App</span>
         </div>
       </div>
 
@@ -75,7 +78,7 @@ export function Hud({ status, isRecordedReplay, calls, cumulative, apiKey, onApi
         </span>
         {isRecordedReplay && (
           <span
-            className="rounded border border-amber-400 bg-amber-50 px-2 py-0.5 text-xs font-bold tracking-wide text-amber-900"
+            className="rounded border border-amber-400 bg-amber-50 px-2 py-0.5 font-mono text-xs font-bold tracking-wide text-amber-900"
             title="This run is a recorded capture of a real live run, replayed because live inference is unavailable. It is not happening now."
             data-testid="hud-recorded-replay"
           >
@@ -87,7 +90,7 @@ export function Hud({ status, isRecordedReplay, calls, cumulative, apiKey, onApi
       {quietIdle ? (
         <div className="flex min-w-0 flex-1 items-center">
           <span
-            className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs text-slate-600"
+            className="rounded-full border border-stone-200 bg-stone-50 px-2.5 py-0.5 font-mono text-[11px] text-stone-600"
             data-testid="hud-idle-ready"
           >
             Fireworks Nexus Auto · Ready
@@ -96,14 +99,14 @@ export function Hud({ status, isRecordedReplay, calls, cumulative, apiKey, onApi
       ) : (
         <>
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1" aria-label="Served models">
-            <span className="text-[10px] uppercase tracking-wider text-slate-500">Served models</span>
+            <span className="text-[10px] uppercase tracking-wider text-stone-500">Served models</span>
             {m.histogram.length === 0 ? (
-              <span className="text-xs text-slate-500">No Nexus calls yet</span>
+              <span className="text-xs text-stone-500">No Nexus calls yet</span>
             ) : (
               m.histogram.map(([model, count]) => (
                 <span
                   key={model}
-                  className="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-700"
+                  className="rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-mono text-xs text-stone-700"
                   data-testid="hud-model-chip"
                 >
                   {model} ×{count}
@@ -153,7 +156,7 @@ export function Hud({ status, isRecordedReplay, calls, cumulative, apiKey, onApi
         <button
           type="button"
           onClick={() => setKeyOpen(true)}
-          className="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 hover:border-slate-400 hover:bg-slate-50"
+          className="rounded border border-stone-300 bg-white px-2 py-1 text-xs text-stone-700 hover:border-stone-400 hover:bg-stone-50"
           title="Bring your own Fireworks API key"
         >
           {apiKey ? "API Key (BYOK) ✓" : "API Key (BYOK)"}
@@ -161,7 +164,7 @@ export function Hud({ status, isRecordedReplay, calls, cumulative, apiKey, onApi
         <button
           type="button"
           onClick={onOpenBenchmark}
-          className="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 hover:border-slate-400 hover:bg-slate-50"
+          className="rounded border border-stone-300 bg-white px-2 py-1 text-xs text-stone-700 hover:border-stone-400 hover:bg-stone-50"
         >
           Benchmark
         </button>

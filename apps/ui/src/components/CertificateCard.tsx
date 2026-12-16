@@ -15,10 +15,10 @@ export function CertificateCard({
   const verified = certificate.status === "verified";
   return (
     <section
-      className={`rounded-xl border p-3 shadow-sm ${verified ? "border-emerald-300 bg-emerald-50/60" : "border-rose-300 bg-rose-50/60"}`}
+      className={`rounded-lg border p-3 ${verified ? "border-emerald-300 bg-emerald-50/60" : "border-rose-300 bg-rose-50/60"}`}
       aria-label="Verification Certificate"
     >
-      <h3 className="text-sm font-semibold text-slate-900">Verification Certificate</h3>
+      <h3 className="text-sm font-semibold text-stone-900">Verification Certificate</h3>
       {verified ? (
         <p className="mt-1 text-sm font-semibold text-emerald-800" data-testid="certificate-headline">
           {certificateHeadline(certificate)}
@@ -26,44 +26,44 @@ export function CertificateCard({
       ) : (
         <p className="mt-1 text-sm font-semibold text-rose-800">No verified implementation found</p>
       )}
-      <p className="mt-1 text-xs text-slate-700">{certificate.honestStatement}</p>
+      <p className="mt-1 text-xs text-stone-700">{certificate.honestStatement}</p>
 
-      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-slate-700 sm:grid-cols-3">
+      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-stone-700 sm:grid-cols-3">
         <div>
-          <dt className="inline text-slate-500">Cases executed: </dt>
+          <dt className="inline text-stone-500">Cases executed: </dt>
           <dd className="inline">{formatInt(certificate.casesExecuted)}</dd>
         </div>
         <div>
-          <dt className="inline text-slate-500">Train / held-out: </dt>
+          <dt className="inline text-stone-500">Train / held-out: </dt>
           <dd className="inline">
             {certificate.trainCases} / {certificate.heldOutCases}
           </dd>
         </div>
         <div>
-          <dt className="inline text-slate-500">Divergences: </dt>
+          <dt className="inline text-stone-500">Divergences: </dt>
           <dd className="inline">
             {certificate.trainDivergences} train + {certificate.heldOutDivergences} held-out
           </dd>
         </div>
         <div>
-          <dt className="inline text-slate-500">Tolerance: </dt>
+          <dt className="inline text-stone-500">Tolerance: </dt>
           <dd className="inline">
             {certificate.tolerance.mode} (abs {certificate.tolerance.absTol}, rel {certificate.tolerance.relTol})
           </dd>
         </div>
         <div>
-          <dt className="inline text-slate-500">Seed: </dt>
+          <dt className="inline text-stone-500">Seed: </dt>
           <dd className="inline">{certificate.seed}</dd>
         </div>
         <div>
-          <dt className="inline text-slate-500">Generated: </dt>
+          <dt className="inline text-stone-500">Generated: </dt>
           <dd className="inline">{certificate.generatedAt}</dd>
         </div>
       </dl>
 
       {certificate.testedDomainSummary.length > 0 && (
-        <details className="mt-2 text-xs text-slate-700">
-          <summary className="cursor-pointer text-slate-600">Tested input domain</summary>
+        <details className="mt-2 text-xs text-stone-700">
+          <summary className="cursor-pointer text-stone-600">Tested input domain</summary>
           <ul className="mt-1 space-y-0.5 font-mono">
             {certificate.testedDomainSummary.map((d) => (
               <li key={d.inputId}>
@@ -90,11 +90,11 @@ export function CertificateCard({
           <a
             href={exportHref}
             download
-            className="inline-block rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
+            className="inline-block rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700"
           >
             Export Code &amp; Tests (.zip)
           </a>
-          <p className="mt-1.5 text-[11px] text-slate-500">
+          <p className="mt-1.5 text-[11px] text-stone-500">
             Includes standalone offline app.html, calculate.ts, Vitest suite &amp; certificate.
           </p>
         </div>

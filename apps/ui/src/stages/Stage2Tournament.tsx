@@ -46,8 +46,8 @@ function NodeCard({
 }) {
   const ev = node.evaluation;
   const pruned = node.prunedReason !== null;
-  let border = "border-slate-200";
-  if (isWinner) border = "border-emerald-500 border-2 shadow-[0_0_0_3px_rgba(5,150,105,0.15)]";
+  let border = "border-stone-200";
+  if (isWinner) border = "border-emerald-500 ring-1 ring-emerald-500/30";
   else if (ev?.status === "overfit_held_out" || ev?.status === "sandbox_error") border = "border-rose-300";
   if (selected) border += " ring-2 ring-sky-500";
 
@@ -56,7 +56,7 @@ function NodeCard({
     !ev || ev.status === "verified"
       ? "bg-emerald-500"
       : ev.passedCases > 0
-        ? "bg-slate-400"
+        ? "bg-stone-400"
         : "bg-rose-500";
 
   return (
@@ -66,22 +66,22 @@ function NodeCard({
       data-testid={`node-${node.nodeId}`}
       data-pruned={pruned ? "true" : undefined}
       data-winner={isWinner ? "true" : undefined}
-      className={`flex w-56 shrink-0 flex-col gap-1 rounded-xl border bg-white p-2 text-left shadow-sm transition ${border} ${
+      className={`flex w-56 shrink-0 flex-col gap-1 rounded-lg border bg-white p-2 text-left transition ${border} ${
         pruned ? "opacity-50 hover:opacity-80" : ""
       }`}
     >
       <div className="flex items-center justify-between gap-1">
-        <span className="text-xs font-semibold text-slate-900">{STRATEGY_LABELS[node.strategy]}</span>
-        <span className="font-mono text-[10px] text-slate-500">{node.nodeId}</span>
+        <span className="text-xs font-semibold text-stone-900">{STRATEGY_LABELS[node.strategy]}</span>
+        <span className="font-mono text-[10px] tabular-nums text-stone-500">{node.nodeId}</span>
       </div>
       {!ev && <span className="text-xs text-sky-700">Generating & evaluating…</span>}
       {ev && (
         <>
-          <span className="text-xs text-slate-700">
+          <span className="text-xs tabular-nums text-stone-700">
             {ev.passedCases}/{ev.totalCases} cases passed
           </span>
           <div
-            className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200"
+            className="h-1.5 w-full overflow-hidden rounded-full bg-stone-200"
             role="progressbar"
             aria-label={`${ev.passedCases} of ${ev.totalCases} cases passed`}
             aria-valuemin={0}
@@ -90,7 +90,9 @@ function NodeCard({
           >
             <div className={`h-full rounded-full ${progressTone}`} style={{ width: `${progressPct}%` }} />
           </div>
-          <span className={`text-xs ${isWinner ? "font-semibold text-emerald-700" : "text-slate-500"}`}>
+          <span
+            className={`font-mono text-[11px] tabular-nums ${isWinner ? "font-semibold text-emerald-700" : "text-stone-500"}`}
+          >
             {trainDivergentCases(ev)} train + {heldOutDivergentCases(ev)} held-out divergences
           </span>
           <span className="flex items-center gap-1 text-[10px]">
@@ -98,17 +100,17 @@ function NodeCard({
               className={`rounded border px-1 ${
                 ev.status === "verified"
                   ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                  : "border-slate-200 bg-slate-100 text-slate-600"
+                  : "border-stone-200 bg-stone-100 text-stone-600"
               }`}
             >
               {STATUS_LABELS[ev.status] ?? ev.status}
             </span>
-            {pruned && <span className="rounded border border-slate-200 bg-slate-100 px-1 text-slate-500">Pruned</span>}
+            {pruned && <span className="rounded border border-stone-200 bg-stone-100 px-1 text-stone-500">Pruned</span>}
             {isBest && !isWinner && (
               <span className="rounded border border-amber-300 bg-amber-50 px-1 text-amber-800">Best candidate</span>
             )}
             {ev.runtimeErrorsCount > 0 && (
-              <span className="rounded border border-rose-200 bg-rose-50 px-1 text-rose-800">
+              <span className="rounded border border-rose-200 bg-rose-50 px-1 tabular-nums text-rose-800">
                 {ev.runtimeErrorsCount} runtime errors
               </span>
             )}
@@ -124,7 +126,7 @@ function NodeCard({
           )}
         </>
       )}
-      {!ev && pruned && <span className="truncate text-[11px] text-slate-500">{node.prunedReason}</span>}
+      {!ev && pruned && <span className="truncate text-[11px] text-stone-500">{node.prunedReason}</span>}
     </button>
   );
 }
@@ -152,16 +154,18 @@ function RaceCard({ run }: { run: RunState }) {
 
   return (
     <section
-      className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:grid-cols-2"
+      className="grid grid-cols-1 gap-3 rounded-lg border border-stone-200 bg-white p-3 sm:grid-cols-2"
       aria-label="Tournament vs Single-shot"
     >
-      <div className="rounded-lg border-l-4 border-emerald-500 bg-emerald-50/50 p-2.5">
+      <div className="rounded-lg border-l-4 border-emerald-600 bg-emerald-50/50 p-2.5">
         <h3 className="text-sm font-semibold text-emerald-800">Tournament</h3>
-        <p className="text-xs text-slate-700">
+        <p className="text-xs tabular-nums text-stone-700">
           Cases passed: {leader?.evaluation ? `${leader.evaluation.passedCases}/${leader.evaluation.totalCases}` : "—"}
         </p>
-        <p className="text-xs text-slate-700">Divergences: {leader?.evaluation ? leader.evaluation.divergencesCount : "—"}</p>
-        <p className="text-xs text-slate-700">
+        <p className="text-xs tabular-nums text-stone-700">
+          Divergences: {leader?.evaluation ? leader.evaluation.divergencesCount : "—"}
+        </p>
+        <p className="text-xs tabular-nums text-stone-700">
           Time:{" "}
           {run.isRecordedReplay
             ? "N/A (recorded replay playback)"
@@ -169,18 +173,20 @@ function RaceCard({ run }: { run: RunState }) {
               ? `${formatMs(elapsed)} (client-measured)`
               : "running…"}
         </p>
-        <p className="text-xs text-slate-500">Branches spawned: {tournamentNodes.length}</p>
+        <p className="text-xs tabular-nums text-stone-500">Branches spawned: {tournamentNodes.length}</p>
       </div>
       <div
         className={`rounded-lg border-l-4 p-2.5 ${
-          ss && !ssVerified ? "border-rose-400 bg-rose-50/50" : "border-slate-300 bg-slate-50/70"
+          ss && !ssVerified ? "border-rose-400 bg-rose-50/50" : "border-stone-300 bg-stone-50/70"
         }`}
       >
-        <h3 className="text-sm font-semibold text-slate-800">Single-shot</h3>
-        <p className="text-xs text-slate-700">Cases passed: {ssPassed !== undefined ? `${ssPassed}/${ssTotal}` : "—"}</p>
-        <p className="text-xs text-slate-700">Divergences: {ssDiv ?? "—"}</p>
-        <p className="text-xs text-slate-700">Time: {ss ? formatMs(ss.latencyMs) : "running…"}</p>
-        <p className="text-xs text-slate-500">
+        <h3 className="text-sm font-semibold text-stone-800">Single-shot</h3>
+        <p className="text-xs tabular-nums text-stone-700">
+          Cases passed: {ssPassed !== undefined ? `${ssPassed}/${ssTotal}` : "—"}
+        </p>
+        <p className="text-xs tabular-nums text-stone-700">Divergences: {ssDiv ?? "—"}</p>
+        <p className="text-xs tabular-nums text-stone-700">Time: {ss ? formatMs(ss.latencyMs) : "running…"}</p>
+        <p className="text-xs text-stone-500">
           {ss ? `Model: ${servedModelLabel(ss.servedModel)}` : ""} {ss ? (ssVerified ? "· 0 divergences" : "· Not verified") : ""}
         </p>
       </div>
@@ -201,29 +207,29 @@ function Inspector({ run, node, onClose }: { run: RunState; node: TreeNode; onCl
 
   return (
     <aside
-      className="flex max-h-[80vh] w-full flex-col gap-3 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 shadow-sm lg:w-[460px]"
+      className="flex max-h-[80vh] w-full flex-col gap-3 overflow-y-auto rounded-lg border border-stone-200 bg-white p-3 lg:w-[460px]"
       aria-label="Node inspector"
     >
       <div className="flex items-start justify-between">
         <div>
-          <h3 className="text-sm font-semibold text-slate-900">{STRATEGY_LABELS[node.strategy]}</h3>
-          <p className="font-mono text-[11px] text-slate-500">
+          <h3 className="text-sm font-semibold text-stone-900">{STRATEGY_LABELS[node.strategy]}</h3>
+          <p className="font-mono text-[11px] tabular-nums text-stone-500">
             {node.nodeId} · round {node.round} · {node.track === "single_shot" ? "single-shot track" : "tournament"}
             {node.parentNodeId ? ` · repaired from ${node.parentNodeId}` : ""}
           </p>
         </div>
-        <button type="button" onClick={onClose} className="text-xs text-slate-500 hover:text-slate-900" aria-label="Close inspector">
+        <button type="button" onClick={onClose} className="text-xs text-stone-500 hover:text-stone-900" aria-label="Close inspector">
           Close
         </button>
       </div>
 
-      <div className="text-xs text-slate-700">
-        <p className="text-[10px] uppercase tracking-wider text-slate-500">Nexus calls</p>
+      <div className="text-xs text-stone-700">
+        <p className="text-[10px] uppercase tracking-wider text-stone-500">Nexus calls</p>
         {calls.length === 0 ? (
-          <p className="text-slate-500">No telemetry call is linked to this node in the event stream.</p>
+          <p className="text-stone-500">No telemetry call is linked to this node in the event stream.</p>
         ) : (
           <table className="mt-1 w-full text-left font-mono">
-            <thead className="text-slate-500">
+            <thead className="text-stone-500">
               <tr>
                 <th className="font-normal">Served model</th>
                 <th className="font-normal">TTFT (ms)</th>
@@ -246,7 +252,7 @@ function Inspector({ run, node, onClose }: { run: RunState; node: TreeNode; onCl
       </div>
 
       {ev && (
-        <div className="grid grid-cols-2 gap-1 text-xs text-slate-700">
+        <div className="grid grid-cols-2 gap-1 text-xs tabular-nums text-stone-700">
           <span>
             Train: {ev.trainPassedCases}/{ev.trainTotalCases} passed
           </span>
@@ -257,7 +263,7 @@ function Inspector({ run, node, onClose }: { run: RunState; node: TreeNode; onCl
           <span>Sandbox: {formatMs(ev.sandboxLatencyMs)}</span>
         </div>
       )}
-      {node.prunedReason && <p className="text-xs text-slate-500">Pruned: {node.prunedReason}</p>}
+      {node.prunedReason && <p className="text-xs text-stone-500">Pruned: {node.prunedReason}</p>}
 
       {ev && ev.sampleDivergences.length > 0 && (
         <DivergenceTable
@@ -268,13 +274,13 @@ function Inspector({ run, node, onClose }: { run: RunState; node: TreeNode; onCl
       )}
 
       <div>
-        <p className="text-[10px] uppercase tracking-wider text-slate-500">Generated TypeScript</p>
+        <p className="text-[10px] uppercase tracking-wider text-stone-500">Generated TypeScript</p>
         {code ? (
-          <pre className="mt-1 max-h-80 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-2 font-mono text-[11px] text-slate-800">
+          <pre className="mt-1 max-h-80 overflow-auto rounded-lg border border-stone-200 bg-stone-50 p-2 font-mono text-[11px] text-stone-800">
             {code}
           </pre>
         ) : (
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-stone-500">
             {completed ? "Code is only included in the run result for the final candidate." : "Code is available once the run completes."}
           </p>
         )}
@@ -288,7 +294,7 @@ export function Stage2Tournament({ run, onOpenApp, onResume }: Stage2Props) {
 
   if (run.phase === "idle") {
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
+      <div className="rounded-lg border border-stone-200 bg-white p-8 text-center text-sm text-stone-500">
         No tournament yet. Confirm your inputs and outputs in Stage 1, then run the speculative tournament.
       </div>
     );
@@ -308,7 +314,7 @@ export function Stage2Tournament({ run, onOpenApp, onResume }: Stage2Props) {
   return (
     <div className="flex flex-col gap-3">
       {completed?.status === "unverified" && (
-        <section role="alert" className="rounded-xl border-2 border-rose-300 bg-rose-50 p-3 shadow-sm" data-testid="unverified-banner">
+        <section role="alert" className="rounded-lg border border-rose-300 bg-rose-50 p-3" data-testid="unverified-banner">
           <h2 className="text-base font-bold text-rose-900">No verified implementation found</h2>
           <p className="mt-1 text-sm text-rose-800">{completed.certificate.honestStatement}</p>
           <p className="mt-1 text-xs text-rose-700">
@@ -329,7 +335,7 @@ export function Stage2Tournament({ run, onOpenApp, onResume }: Stage2Props) {
       {run.error && (
         <section
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-300 bg-rose-50 p-3 text-sm text-rose-800 shadow-sm"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-800"
         >
           <span>
             Run error: {run.error.message}
@@ -348,12 +354,12 @@ export function Stage2Tournament({ run, onOpenApp, onResume }: Stage2Props) {
       )}
 
       {completed?.status === "verified" && (
-        <section className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-emerald-50 p-3 shadow-sm">
+        <section className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-300 bg-emerald-50 p-3">
           <p className="text-sm text-emerald-900">{completed.certificate.honestStatement}</p>
           <button
             type="button"
             onClick={onOpenApp}
-            className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
+            className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700"
           >
             Open Verified App
           </button>
@@ -364,14 +370,14 @@ export function Stage2Tournament({ run, onOpenApp, onResume }: Stage2Props) {
 
       <div className="flex flex-col gap-3 lg:flex-row">
         <div className="flex min-w-0 flex-1 flex-col gap-3" aria-label="Tournament tree">
-          <div className="self-start rounded-xl border border-sky-200 bg-sky-50 p-2 shadow-sm">
-            <p className="text-sm font-semibold text-sky-900" data-testid="root-oracle">
+          <div className="self-start rounded-lg border border-sky-200 bg-sky-50 p-2">
+            <p className="text-sm font-semibold tabular-nums text-sky-900" data-testid="root-oracle">
               {run.oracle
                 ? `Root Oracle (${run.oracle.trainCases} train + ${run.oracle.heldOutCases} held-out cases)`
                 : "Root Oracle (generating cases…)"}
             </p>
             {run.oracle && (
-              <p className="text-[11px] text-sky-700">
+              <p className="font-mono text-[11px] tabular-nums text-sky-700">
                 {oracleName} · {run.oracle.oracleEngineUsed} · {formatMs(run.oracle.oracleLatencyMs)} · seed{" "}
                 {run.seed ?? "N/A"}
               </p>
@@ -382,8 +388,8 @@ export function Stage2Tournament({ run, onOpenApp, onResume }: Stage2Props) {
             const nodes = tournamentNodes.filter((n) => n.round === round);
             if (nodes.length === 0) return null;
             return (
-              <div key={round} className="border-l-2 border-slate-200 pl-3">
-                <p className="mb-1 text-[10px] uppercase tracking-wider text-slate-500">
+              <div key={round} className="border-l-2 border-stone-200 pl-3">
+                <p className="mb-1 font-mono text-[10px] uppercase tracking-wider text-stone-500">
                   {round === 0 ? "Round 0 — parallel generation" : `Round ${round} — counterexample repair`}
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -403,7 +409,7 @@ export function Stage2Tournament({ run, onOpenApp, onResume }: Stage2Props) {
           })}
 
           {run.phase === "running" && (
-            <p className="text-xs text-sky-700">
+            <p className="text-xs tabular-nums text-sky-700">
               Streaming live events… {formatInt(run.calls.length)} Nexus calls so far.
             </p>
           )}

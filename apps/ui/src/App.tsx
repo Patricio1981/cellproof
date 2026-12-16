@@ -220,7 +220,7 @@ export function App({ api = defaultApi }: { api?: StudioApi }) {
         onOpenBenchmark={() => setStage(4)}
       />
 
-      <nav className="border-b border-slate-200 bg-white" role="tablist" aria-label="Stages">
+      <nav className="border-b border-stone-200 bg-white" role="tablist" aria-label="Stages">
         <div className="mx-auto flex w-full max-w-7xl gap-1 overflow-x-auto px-4 pt-2">
           {STAGES.map((s) => (
             <button
@@ -229,10 +229,10 @@ export function App({ api = defaultApi }: { api?: StudioApi }) {
               role="tab"
               aria-selected={stage === s.id}
               onClick={() => setStage(s.id)}
-              className={`whitespace-nowrap rounded-t px-3 py-2 text-sm ${
+              className={`whitespace-nowrap px-3 py-2 text-sm ${
                 stage === s.id
-                  ? "border-b-2 border-emerald-600 font-semibold text-slate-900"
-                  : "text-slate-500 hover:text-slate-900"
+                  ? "border-b-2 border-emerald-700 font-semibold text-stone-900"
+                  : "border-b-2 border-transparent text-stone-500 hover:text-stone-900"
               }`}
             >
               {s.label}
@@ -281,7 +281,7 @@ export function App({ api = defaultApi }: { api?: StudioApi }) {
         {stage === 4 && <Stage4Benchmark fetchReport={fetchReport} />}
       </main>
 
-      <footer className="border-t border-slate-200 bg-white px-4 py-2 text-[11px] text-slate-500">
+      <footer className="border-t border-stone-200 bg-white px-4 py-2 text-[11px] text-stone-500">
         <div className="mx-auto w-full max-w-7xl">
           CellProof · equivalence is always stated against LibreOffice Calc as the oracle · telemetry values are shown
           exactly as reported by Fireworks Nexus (N/A when not reported).
