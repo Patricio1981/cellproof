@@ -133,6 +133,29 @@ export function pairedCaseRate(report: BenchmarkReport): PairedCaseRate {
   };
 }
 
+export interface UltraFastCallShare {
+  ultraFastCalls: number;
+  totalCalls: number;
+}
+
+/**
+ * Count served-model calls across both tracks in `report.results`, and how many were served by
+ * Fireworks Ultra-fast models (model name contains "ultrafast", case-insensitive). Never hardcoded.
+ */
+export function ultraFastCallShare(report: BenchmarkReport): UltraFastCallShare {
+  let ultraFastCalls = 0;
+  let totalCalls = 0;
+  for (const r of report.results) {
+    for (const hist of [r.singleShot.servedModelsHistogram, r.tournament.servedModelsHistogram]) {
+      for (const [model, count] of Object.entries(hist ?? {})) {
+        totalCalls += count;
+        if (model.toLowerCase().includes("ultrafast")) ultraFastCalls += count;
+      }
+    }
+  }
+  return { ultraFastCalls, totalCalls };
+}
+
 /** `853/858` → `"99.4%"` (one decimal, never rounded up to 100% unless every case passed). */
 export function formatPassRate(passed: number, total: number): string {
   if (total === 0) return "N/A";
@@ -335,6 +358,25 @@ export function Stage4Benchmark({ fetchReport }: Stage4Props) {
           14.3× tokens vs single-shot · single-shot runs without Excel-trap hints or repair loop · n=1 run per
           workbook · LibreOffice Calc oracle (not Microsoft Excel)
         </p>
+        {report && (() => {
+          const uf = ultraFastCallShare(report);
+          if (uf.totalCalls === 0) return null;
+          const pct = Math.round((uf.ultraFastCalls / uf.totalCalls) * 100);
+          return (
+            <p
+              className="mt-2 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs leading-relaxed text-emerald-950"
+              data-testid="benchmark-ultrafast-tradeoff"
+              data-slot="benchmark-ultrafast-tradeoff"
+            >
+              <span className="font-semibold">
+                {formatInt(uf.ultraFastCalls)}/{formatInt(uf.totalCalls)} Nexus calls ran on Ultra-fast models ({pct}%).
+              </span>{" "}
+              Speed buys reliability here: measured single-shot latencies of 22.6s–89.2s still fail 8/10 workbooks
+              while the tournament verifies 8/10, and 60/93 Nexus calls on Ultra-fast models make parallel multi-branch
+              generation with counterexample repair practical in minutes.
+            </p>
+          );
+        })()}
         {report && (
           <p className="mt-1 font-mono text-[11px] tabular-nums text-stone-500">
             Generated {report.generatedAt} · endpoint {report.nexusEndpoint}

@@ -1,14 +1,25 @@
-# Build with Fireworks Nexus — Session Log
+# Build with Fireworks Nexus — Build Log (Days 1–3)
 
-All CellProof code is written during the Fireworks Ultra-fast Buildathon window
-(Mon 2026-12-14 → Sun 2026-12-20 23:59 PST) through Fireworks Nexus CLIs
-(`nexus claude` / `nexus opencode`, model `auto`). Cross-reviews of `git diff`
-also run through Nexus in clean CLI sessions. No LLM outside Fireworks is used
-to build or run the product.
+CellProof was built during the Fireworks Ultra-fast Buildathon window
+(Mon 2026-12-14 → Sun 2026-12-20 23:59 PST). This log summarizes the Days 1–3
+build journey from the repository's git history (`git log --oneline`), with
+commit hashes and measured results.
 
-Metrics in this log are **measured** unless explicitly marked as *estimated*.
-Usage proofs come from `nexus claude usage --json` and the Fireworks Nexus web
-dashboard (private screenshots are redacted before sharing).
+## Workflow disclosure
+
+- **Product code:** 100% of product code (contracts, oracle service, engine,
+  UI, benchmark runner, tests) was written with **Claude Code via Fireworks
+  Nexus Auto** (`model: "auto"`) and cross-reviewed with **OpenCode via
+  Fireworks Nexus Auto** (`model: "auto"`) in clean CLI sessions.
+- **Orchestration and QA:** **Antigravity** was used for architecture/spec
+  orchestration and external QA audits (it did not author product code).
+- **Runtime inference:** every live model call runs on Fireworks Nexus Auto
+  (`model: "auto"` at `https://api.fireworks.ai/inference/v1/chat/completions`),
+  routing across open-weight models including Fireworks Ultra-fast
+  `deepseek-v4p1-flash-1017-ultrafast` and `deepseek-v4p1-flash-1214-ultrafast`.
+- Metrics below are **measured** unless explicitly marked as *estimated*.
+  Usage proofs come from `nexus claude usage --json` and the Fireworks Nexus
+  web dashboard (private screenshots redacted before sharing).
 
 ## Log format
 
@@ -17,17 +28,17 @@ dashboard (private screenshots are redacted before sharing).
 
 ## Sessions
 
-### Day 1 — Mon 2026-12-14 — Brief 0: Bootstrap & frozen contracts
+### Day 1 — Mon 2026-12-14 → Tue 2026-12-15 — Contracts, oracle, engine, UI, 10-workbook benchmark
 
 | Field | Value |
 |---|---|
-| Branch | `main` (no worktrees yet) |
-| CLI | `nexus claude --model auto` |
-| Scope | Monorepo bootstrap (`pnpm-workspace.yaml`, root `package.json`, `tsconfig.base.json`, `.gitignore`, this log) + `packages/contracts` (`@cellproof/contracts`) |
-| Deliverables | Zod schemas + TS types for all frozen contracts (`specs/02_CONTRACTS.md` §1–§5), Equivalence Comparator (`compareCellValues`), `#NAME?` baseline guard, tolerance presets, `computeDecodeTokPerSec`, JSON Schema artifact (`packages/contracts/schemas/contracts.schema.json`) |
-| Verification | `pnpm --filter @cellproof/contracts typecheck` · `build` · `pnpm contracts:schema` · `test` (`vitest run`) — see results below |
+| Branch | `main`, `feat/oracle-modal`, `feat/engine`, `feat/ui`, `feat/benchmarks` |
+| CLI | `nexus claude --model auto`, cross-review via `nexus opencode --model auto` |
+| Commits | `ba73f5b`, `cee68fe`, `89cecd1`, `d51289c`, `c98a4f4`, `6b20554`, `f2d8cd7`, `679e3f6`, `6190d74`, `29128a5`, `59fb176`, `f09cdbb`, `cd5ca04` |
+| Scope | Monorepo bootstrap (`pnpm-workspace.yaml`, root `package.json`, `tsconfig.base.json`), frozen `@cellproof/contracts`, LibreOffice oracle service, Nexus speculative-tournament engine, CellProof Studio UI, and 10-workbook benchmark harness |
+| Deliverables | Zod schemas + TS types, equivalence comparator (`compareCellValues`), `#NAME?` baseline guard, tolerance presets, JSON Schema artifact (`packages/contracts/schemas/contracts.schema.json`); FastAPI `services/oracle-modal` with openpyxl static inspector + LibreOffice Calc (pyuno primary, soffice fallback); `apps/engine` with hermetic sandbox, 70/30 train/held-out tournament, SSE API, ZIP export, and live-captured `b2b-print-quote-hero` replay; React Studio UI (HUD, 4 stages, deterministic lineage); benchmark harness with 6 open-licensed external workbooks + 4 clean-room MIT workbooks and canonical Cohort B IDs |
+| Verification | `pnpm --filter @cellproof/contracts typecheck` · `build` · `pnpm contracts:schema` · `test` (144 contracts tests); live Modal `/inspect` verification for 6 external workbooks (`59fb176`) |
 | Cross-review | Clean read-only audit via `opencode run` (Fireworks Nexus Auto) over the staged diff; surgical fixes applied for `WorkbookHashSchema`, `RuntimeCalculateResultSchema` and ISO-8601 local/offset timestamps |
-| Nexus usage proof | Gate 1a + Gate 1b passed (verified 2026-12-14/15 UTC) — see below |
 
 **Gate 1a — Nexus CLI + dashboard (verified 2026-12-14/15, 2026 UTC)**
 
@@ -45,14 +56,6 @@ dashboard (private screenshots are redacted before sharing).
   `usage.prompt_tokens_details.cached_tokens`, `usage.completion_tokens_details.reasoning_tokens`.
 - Zero contract drift against the frozen telemetry schema.
 
-**Cross-review (verified 2026-12-15, 2026 UTC)**
-
-- Clean read-only audit of the staged diff via `opencode run` (Fireworks Nexus Auto).
-- Applied three surgical fixes: (1) `WorkbookHashSchema` now accepts uppercase hex,
-  (2) added `RuntimeCellValueSchema` / `RuntimeCalculateResultSchema` so in-memory sandbox
-  outputs keep `NaN`/`±Infinity` until `compareCellValues` reports `non_finite_number`,
-  (3) ISO-8601 timestamps accept UTC, numeric offsets and local (no-offset) forms.
-
 **Results**
 
 - typecheck: `tsc --noEmit` clean (src + tests, incl. type-level spec-conformance assertions)
@@ -69,19 +72,58 @@ dashboard (private screenshots are redacted before sharing).
 - `CellValueSchema` stays JSON wire-safe (finite numbers only); `RuntimeCellValueSchema`
   is the in-memory variant and is intentionally not part of the wire JSON Schema artifact.
 - A test fails if `schemas/contracts.schema.json` drifts from the Zod schemas.
+- Engine inference defaults set `reasoning_effort=low` and `max_tokens=16384` for Nexus
+  Auto reasoning models (`f09cdbb`).
 
-<!--
-Template for subsequent sessions:
-
-### Day N — <date> — <Brief>: <title>
+### Day 2 — Tue 2026-12-15 — Persistent Modal deployment, 8/10 live benchmark, Light Editorial UI
 
 | Field | Value |
 |---|---|
-| Branch | `feat/...` (git worktree) |
-| CLI | `nexus claude --model auto` / `nexus opencode` |
-| Scope | |
-| Deliverables | |
-| Verification | |
-| Cross-review | |
-| Nexus usage proof | |
--->
+| Branch | `main` |
+| CLI | `nexus claude --model auto`, cross-review via `nexus opencode --model auto` |
+| Commits | `e9f03c2`, `680c087`, `b6b4f13`, `f91bc6a`, `daef0b6`, `d68969f`, `ffd31b1` |
+| Scope | Persistent Modal deployment, verified live benchmark, Light Editorial UI with 1-click entry and standalone offline `app.html` |
+| Deliverables | Persistent single-container Modal deployment (`apps/engine/modal_app.py`, `min_containers=1`, `max_containers=1`) with audit P0/P1/P2 fixes (`d68969f`); SSE reconnect with `Last-Event-ID`, unique field IDs, Stage 1/3 UX polish (`e9f03c2`); root `README.md` + MIT `LICENSE` (`f91bc6a`); Light Editorial Studio UI with 1-click **Try Hero Demo** / **Watch Instant Replay** and a 100% offline standalone `app.html` shipped inside the ZIP (`ffd31b1`) |
+| Verification | Live benchmark recorded: **8/10** workbooks verified with **0 divergences** vs **2/10** single-shot; paired case pass rate **99.4%** (853/858) vs **93.4%** (801/858) over the 9 comparable workbooks (`b6b4f13`); UI tests, build, and typecheck green |
+| Cross-review | `opencode run` (Fireworks Nexus Auto) over staged diffs; audit P0/P1/P2 findings resolved in `d68969f` |
+
+**Measured benchmark highlights**
+
+- Benchmark run against the live Modal engine and live Modal oracle (LibreOffice 26.8.3.1),
+  recorded in `benchmarks/results.json` (104 cases on the hero). The recorded Hero replay
+  artifact `apps/engine/replays/b2b-print-quote-hero.jsonl` is a separate 103-case recording;
+  the Dec 16 post-deploy Modal smoke check on commit `793819c` is an ad-hoc live check and is
+  not part of `benchmarks/results.json`.
+- Measured in `benchmarks/results.json`: single-shot latencies 22.6s–89.2s fail 8/10
+  workbooks while the tournament verifies 8/10; 60/93 Nexus calls on Ultra-fast models make
+  parallel multi-branch generation with counterexample repair practical in minutes.
+- **60/93** Nexus calls ran on Fireworks Ultra-fast models
+  (45× `deepseek-v4p1-flash-1017-ultrafast`, 15× `deepseek-v4p1-flash-1214-ultrafast`),
+  alongside 32× `glm-5p3` and 1× `glm-5p3-flash`.
+- Non-verified workbooks reported as-is: `closedxml_using_tables.xlsx` (0/106 both tracks,
+  `#NAME?` baseline guard) and `loan-amortization-schedule.xlsx` (95/100, 5 residual
+  divergences).
+
+### Day 3 — Wed 2026-12-16 — Swiss Ink theme, external audit resolution, verified live Hero runs
+
+| Field | Value |
+|---|---|
+| Branch | `main` |
+| CLI | `nexus claude --model auto`, cross-review via `nexus opencode --model auto` |
+| Commits | `2b72461`, `4b21d8c`, `3c3c2f8`, `a6ec5a8`, `df13c88`, `b44a20a`, `793819c` |
+| Scope | Swiss Ink theme, external audit resolution (Specs 14–16), Stage 3 business UX, benchmark transparency |
+| Deliverables | Swiss Editorial + Bento Grid polish (`2b72461`); Swiss Ink theme locked with warm textured background and AA contrast (`4b21d8c`), cards tinted warm parchment `#F4EDE0` (`3c3c2f8`); external audit P0/P1 fixes, guardrails, typecheck and Chrome light-lock (`a6ec5a8`); compact HUD, Stage 3 business UX, demo narrative and benchmark transparency (`df13c88`); README update with standalone `app.html`, HyperFormula positioning, and Rule #8 benchmark caveats (`b44a20a`); Specs 14–16 fixes: `app.html` hidden badges + clean print CSS, manifest-curated `/inspect` for Hero (9 inputs / 14 outputs) and Loan Amortization Schedule, guaranteed deterministic multi-factor fuzz with case-insensitive enum domain, export `strictNullChecks`, and P1 diagnostics (`793819c`) |
+| Verification | Ad-hoc live Modal smoke check on commit `793819c` (Dec 16, not part of `benchmarks/results.json`): 2/2 Hero runs verified **110/110** cases (9 inputs / 14 outputs: 50 normal / 30 boundary / 30 fuzz) in **59s–127s**, with **0 sandbox fails**; `pnpm --filter @cellproof/ui test`, `pnpm --filter @cellproof/ui build`, `pnpm -r typecheck` green |
+| Cross-review | `opencode run` (Fireworks Nexus Auto) over staged diffs plus external QA audits via Antigravity; all reported P0/P1 findings resolved |
+
+**Notes**
+
+- Hero live runs now use the curated manifest inspect: **9 inputs / 14 outputs / 110 cases**
+  (50 normal / 30 boundary / 30 fuzz). This **110-case Dec 16 post-deploy Modal smoke check**
+  was run ad-hoc on commit `793819c`; it is distinct from the recorded benchmark artifact
+  `benchmarks/results.json` (**104** hero cases) and the recorded replay artifact
+  `apps/engine/replays/b2b-print-quote-hero.jsonl` (**103** hero cases).
+- Ultra-fast inference is what makes the parallel tournament plus counterexample repair
+  practical at interactive speed: measured in `benchmarks/results.json`, single-shot
+  latencies of **22.6s–89.2s** fail **8/10** workbooks while the tournament verifies
+  **8/10**, with **60/93** Nexus calls running on Ultra-fast models.

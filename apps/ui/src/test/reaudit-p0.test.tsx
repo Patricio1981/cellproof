@@ -5,15 +5,19 @@
  * - AA+ emerald-700 action buttons
  * - Stage 4 benchmark caveats visible in the header
  */
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { InputFieldSpec, InspectResponse, RunSseEvent } from "@cellproof/contracts";
+import type { BenchmarkReport, InputFieldSpec, InspectResponse, RunSseEvent } from "@cellproof/contracts";
 import { CertificateCard } from "../components/CertificateCard";
+import { Hud } from "../components/Hud";
 import { initialRunState, runReducer, type RunState } from "../lib/runState";
 import { Stage2Tournament } from "../stages/Stage2Tournament";
 import { Stage3App } from "../stages/Stage3App";
-import { Stage4Benchmark } from "../stages/Stage4Benchmark";
+import { Stage4Benchmark, ultraFastCallShare } from "../stages/Stage4Benchmark";
 import { configFromInspect } from "../lib/studioConfig";
 import {
   HASH,
@@ -257,5 +261,77 @@ describe("Stage 4 — benchmark caveats are visible in the header", () => {
     expect(caveats).toHaveTextContent("single-shot runs without Excel-trap hints or repair loop");
     expect(caveats).toHaveTextContent("n=1 run per workbook");
     expect(caveats).toHaveTextContent("LibreOffice Calc oracle (not Microsoft Excel)");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 5. HUD Ultra-fast badge
+
+describe("HUD — Ultra-fast badge", () => {
+  const baseProps = {
+    status: "Verified" as const,
+    isRecordedReplay: false,
+    apiKey: null,
+    onApiKeyChange: vi.fn(),
+    onOpenBenchmark: vi.fn(),
+  };
+
+  it("shows the badge when an ultrafast model is served (case-insensitive)", () => {
+    render(
+      <Hud
+        {...baseProps}
+        calls={[]}
+        cumulative={{
+          ...summary,
+          servedModelsHistogram: { "deepseek-v4p1-flash-1017-ultrafast": 4, "glm-5p3": 2 },
+        }}
+      />,
+    );
+    const badge = screen.getByTestId("hud-ultrafast-badge");
+    expect(badge).toHaveTextContent("Ultra-fast");
+    expect(badge).toHaveAttribute("data-slot", "hud-ultrafast-badge");
+    expect(badge).toHaveAttribute(
+      "title",
+      "Routed to Fireworks Ultra-fast open-weight models via Nexus Auto",
+    );
+  });
+
+  it("does not show the badge when no ultrafast model is served", () => {
+    render(
+      <Hud
+        {...baseProps}
+        calls={[]}
+        cumulative={{ ...summary, servedModelsHistogram: { "glm-5p3": 7, "glm-5p3-flash": 2 } }}
+      />,
+    );
+    expect(screen.queryByTestId("hud-ultrafast-badge")).not.toBeInTheDocument();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 6. Stage 4 Ultra-fast call share from the real benchmarks/results.json
+
+const REAL_RESULTS_PATH = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../../../benchmarks/results.json",
+);
+
+describe("Stage 4 — Ultra-fast call share and speed-vs-reliability tradeoff (real results.json)", () => {
+  it("renders cleanly from benchmarks/results.json with 60/93 Ultra-fast calls", async () => {
+    const realReport = JSON.parse(readFileSync(REAL_RESULTS_PATH, "utf8")) as BenchmarkReport;
+    expect(ultraFastCallShare(realReport)).toEqual({ ultraFastCalls: 60, totalCalls: 93 });
+
+    render(<Stage4Benchmark fetchReport={vi.fn().mockResolvedValue(realReport)} />);
+    const rows = await screen.findAllByTestId("benchmark-row");
+    expect(rows).toHaveLength(10);
+
+    const note = screen.getByTestId("benchmark-ultrafast-tradeoff");
+    expect(note).toHaveTextContent("60/93 Nexus calls ran on Ultra-fast models");
+    expect(note).toHaveTextContent("22.6s–89.2s");
+    expect(note).toHaveTextContent("fail 8/10 workbooks");
+    expect(note).toHaveTextContent("parallel multi-branch");
+    expect(note).toHaveTextContent("counterexample repair");
+    expect(note).not.toHaveTextContent("15 s");
+    expect(note).not.toHaveTextContent("10+ min");
   });
 });

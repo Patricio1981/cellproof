@@ -53,6 +53,7 @@ export function Hud({ status, isRecordedReplay, calls, cumulative, apiKey, onApi
   const [keyOpen, setKeyOpen] = useState(false);
   const m = computeHudMetrics(calls, cumulative);
   const quietIdle = status === "Idle" && calls.length === 0 && cumulative === null;
+  const hasUltraFast = m.histogram.some(([model]) => model.toLowerCase().includes("ultrafast"));
 
   const ttft = m.ttftMs === null ? "N/A" : `${Math.round(m.ttftMs)}`;
   const decode = m.decodeTokPerSec === null ? "N/A" : m.decodeTokPerSec.toFixed(1);
@@ -79,6 +80,16 @@ export function Hud({ status, isRecordedReplay, calls, cumulative, apiKey, onApi
         >
           {status}
         </span>
+        {hasUltraFast && (
+          <span
+            className="whitespace-nowrap rounded border border-emerald-700 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-900"
+            title="Routed to Fireworks Ultra-fast open-weight models via Nexus Auto"
+            data-testid="hud-ultrafast-badge"
+            data-slot="hud-ultrafast-badge"
+          >
+            Ultra-fast
+          </span>
+        )}
         {isRecordedReplay && (
           <span
             className="rounded border border-amber-400 bg-amber-50 px-2 py-0.5 font-mono text-xs font-bold tracking-wide text-amber-900"

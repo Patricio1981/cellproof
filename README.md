@@ -2,6 +2,8 @@
 
 CellProof turns a business `.xlsx` spreadsheet into an executable oracle (LibreOffice Calc on Modal), runs a speculative tournament on Fireworks Nexus (`model: 'auto'`), and produces a verified web app. Across the 10-workbook benchmark it verifies **8/10** workbooks with **0 divergences** over 80–106 adversarial test cases each, versus **2/10** for single-shot generation. At the case level, on the 9 workbooks both tracks can be compared on (excluding the `#NAME?`-guarded one), the tournament passes **99.4%** of oracle cases (**853/858**) versus **93.4%** (**801/858**) for single-shot.
 
+**Fireworks Ultra-fast makes that reliability affordable.** Of the **93** Nexus calls recorded across the 10-workbook benchmark, **60/93** ran on Fireworks Ultra-fast open-weight models — **45× `deepseek-v4p1-flash-1017-ultrafast`** and **15× `deepseek-v4p1-flash-1214-ultrafast`** — alongside **32× `glm-5p3`** and **1× `glm-5p3-flash`**. Measured in [`benchmarks/results.json`](benchmarks/results.json), single-shot latencies run **22.6s–89.2s** and fail **8/10** workbooks, while the tournament verifies **8/10**; **60/93** Nexus calls on Ultra-fast models make parallel multi-branch generation with counterexample repair practical in minutes.
+
 > HyperFormula runs your spreadsheet's formulas inside an engine. CellProof gives you a standalone app and dependency-free code you own, with the tests that prove it matches.
 
 Built for the **Fireworks Ultra-fast Buildathon — Indie Track** (Dec 14–20, 2026), 100% open-weight on Fireworks Nexus.
@@ -25,9 +27,9 @@ The downloadable `.zip` now ships **8 files**, including `app.html` — a 100% o
 
 ## Measured Benchmark Results
 
-Measured 2026-12-15 against the live engine (`https://cellproof-engine.fly.dev`) with the live Modal oracle (LibreOffice 26.8.3.1). Single-shot and the tournament consume the exact same oracle case suite (same 70/30 train/held-out split and seed). Source: [`benchmarks/results.json`](benchmarks/results.json).
+Measured 2026-12-15 against the live engine (`https://cellproof-engine.fly.dev`) with the live Modal oracle (LibreOffice 26.8.3.1). Single-shot and the tournament consume the exact same oracle case suite (same 70/30 train/held-out split and seed). Source: [`benchmarks/results.json`](benchmarks/results.json). This table and the numbers below come only from that recorded artifact; the Dec 16 post-deploy Modal smoke check on commit `793819c` is an ad-hoc live check and is not part of `benchmarks/results.json`.
 
-> **Benchmark suite vs interactive suite.** The benchmark runner pins each workbook's input/output cells in [`benchmarks/manifest.json`](benchmarks/manifest.json) and uses a fixed seed, so its case counts are reproducible (e.g. **104** cases on the hero, **100** on `tiered-sales-commission`). Interactive Stage 1 runs and Recorded Replays instead use the I/O cells auto-detected by `/inspect`, which yields a different suite (e.g. **103** on the hero, **80** on `tiered-sales-commission`). Both are real oracle suites; they are simply not the same set of cells. For the hero specifically: **104** cases in the benchmark suite, **103** cases (9 inputs) in the Recorded Replay, and **80** cases (10 inputs) in a Live interactive run.
+> **Benchmark suite vs interactive suite.** The benchmark runner pins each workbook's input/output cells in [`benchmarks/manifest.json`](benchmarks/manifest.json) and uses a fixed seed, so its case counts are reproducible (e.g. **104** cases on the hero, **100** on `tiered-sales-commission`). Interactive Stage 1 runs and Recorded Replays instead use the I/O cells auto-detected by `/inspect` (curated from the manifest for the Hero demo), which yields a different suite (e.g. **103** on the hero, **80** on `tiered-sales-commission`). Both are real oracle suites; they are simply not the same set of cells. For the hero specifically: **104** cases in the benchmark suite recorded in [`benchmarks/results.json`](benchmarks/results.json), **103** cases (9 inputs) in the recorded replay artifact [`apps/engine/replays/b2b-print-quote-hero.jsonl`](apps/engine/replays/b2b-print-quote-hero.jsonl), and **110** cases (9 inputs / 14 outputs: 50 normal / 30 boundary / 30 fuzz) in an ad-hoc live Modal smoke check on commit `793819c` (Dec 16) — that smoke check is not part of `benchmarks/results.json`.
 
 | Workbook | Origin | Cases | Single-shot | Tournament | Tokens (S/T) | Time (S/T ms) |
 |---|---|---:|---|---|---:|---:|
@@ -110,7 +112,7 @@ pnpm --filter benchmark-workbooks bench -- --markdown
 
 Single-package checks: `pnpm --filter @cellproof/contracts test`, `pnpm --filter @cellproof/engine test`, `pnpm --filter @cellproof/ui test`, `pnpm --filter benchmark-workbooks test`.
 
-Current verified test suite total: **360 tests** (144 contracts + 92 engine + 74 UI + 26 benchmarks + 24 pytest).
+Current verified test suite total: **381 tests** (144 contracts + 103 engine + 84 UI + 26 benchmarks + 24 pytest).
 
 ## Deployment
 
@@ -147,9 +149,9 @@ The oracle service in `services/oracle-modal/` is deployed separately on Modal (
 - **Token budget & baseline scope:** across the 10-workbook benchmark ([`benchmarks/results.json`](benchmarks/results.json)), the speculative tournament consumed `976,858` total tokens vs `68,206` for the 1-turn single-shot baseline (~14.3x), and the single-shot baseline does not receive the tournament's Excel-trap hints or iterative repair loop; a token-matched sequential-retry baseline with identical hints has not been run yet and is left as future work.
 - **Divergence types (numeric value vs error-code mismatch):** [`benchmarks/results.json`](benchmarks/results.json) records aggregate residual divergences per workbook without splitting numeric value errors from error-code mismatches. In the recorded hero replay ([`apps/engine/replays/b2b-print-quote-hero.jsonl`](apps/engine/replays/b2b-print-quote-hero.jsonl), single-shot 83/103 with 20 divergences), 2 of the 8 captured sample divergences are valid-input failures (`urgency="rush"` / `"RUSH"`, where LibreOffice evaluates `0.15` on `Quote!D24`, `106.88` on `Quote!D25`, and Order Total `$859.92` on `Quote!D32` while single-shot returns `#N/A` / `#VALUE!`), and 6 are error-code propagation mismatches (`#VALUE!` where LibreOffice returns `#N/A` on invalid inputs).
 
-## Disclosure (Buildathon Rules #4 & #8)
+## Disclosure
 
-- **Prior work:** zero code was written prior to the Dec 14–20, 2026 buildathon window (initial repository commit Dec 14, 2026). Pre-window ideation, architecture design, and spec review took place on Dec 13, 2026, which is permitted under Rule #5.
+- **Prior work:** zero product code was written before the Dec 14–20, 2026 buildathon window (initial repository commit Dec 14, 2026). Pre-window ideation, architecture design, and spec review took place on Dec 13, 2026; no code from that planning exists in the repository.
 - **AI assistance:** all repository code, tests, benchmarks, and documentation were authored and cross-reviewed during the buildathon window via Fireworks Nexus CLI (`claude` and `opencode` with model `auto`, 100% open-weight models), and all runtime inference runs exclusively on Fireworks Nexus Auto (`model: "auto"` at `https://api.fireworks.ai/inference/v1/chat/completions`). Antigravity was used as high-level architect and CLI orchestrator (not as code author), and the pre-window spec review on Dec 13 used Opus. [`BUILD_WITH_NEXUS.md`](BUILD_WITH_NEXUS.md) records the Day 1 Nexus setup/Brief 0 log (it does not log every subsequent session). No LLM outside these was used to build or run the product.
 - **Datasets / workbooks:** 6 open-licensed external workbooks, unmodified, plus 4 clean-room MIT workbooks authored during this buildathon (including the `b2b-print-quote-hero` demo):
   - IronCalc — `ironcalc_invoice.xlsx`, `ironcalc_travel_expenses.xlsx`, `ironcalc_weekly_timesheet.xlsx`, `ironcalc_gantt_project_tracker.xlsx` — **Apache-2.0 OR MIT**
