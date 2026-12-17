@@ -108,12 +108,12 @@ describe("Light Editorial — Stage 1 hero one-click entry", () => {
     render(<App api={api} />);
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Compile Excel logic into a verified web calculator." }),
+      screen.getByRole("heading", { level: 1, name: "Migrate Excel logic to code you own — with proof it matches." }),
     ).toBeInTheDocument();
     expect(screen.getByText("Fireworks Nexus Auto · LibreOffice Calc oracle")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Upload a pricing, commission, or tariff .xlsx to generate a portable offline calculator, dependency-free TypeScript, and tests verified case by case against LibreOffice Calc.",
+        "Upload most business .xlsx workbooks (pricing, commissions, tariffs) to get readable, dependency-free TypeScript, a standalone offline calculator, and tests verified case by case against real LibreOffice Calc.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/HyperFormula runs your spreadsheet's formulas/)).not.toBeInTheDocument();

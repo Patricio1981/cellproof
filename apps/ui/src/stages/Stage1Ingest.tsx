@@ -246,11 +246,12 @@ function Hero(props: Stage1Props) {
               Fireworks Nexus Auto · LibreOffice Calc oracle
             </span>
             <h1 className="mt-3 max-w-xl font-serif text-4xl leading-[1.1] tracking-tight text-stone-900 sm:text-5xl" data-slot="hero-title">
-              Compile Excel logic into a verified web calculator.
+              Migrate Excel logic to code you own — with proof it matches.
             </h1>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-stone-600" data-slot="hero-copy">
-              Upload a pricing, commission, or tariff .xlsx to generate a portable offline calculator,
-              dependency-free TypeScript, and tests verified case by case against LibreOffice Calc.
+              Upload most business .xlsx workbooks (pricing, commissions, tariffs) to get readable,
+              dependency-free TypeScript, a standalone offline calculator, and tests verified case by case
+              against real LibreOffice Calc.
             </p>
           </div>
 

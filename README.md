@@ -1,10 +1,16 @@
 # CellProof
 
-CellProof turns a business `.xlsx` spreadsheet into an executable oracle (LibreOffice Calc on Modal), runs a speculative tournament on Fireworks Nexus (`model: 'auto'`), and produces a verified web app. Across the 10-workbook benchmark it verifies **8/10** workbooks with **0 divergences** over 80–106 adversarial test cases each, versus **2/10** for single-shot generation. At the case level, on the 9 workbooks both tracks can be compared on (excluding the `#NAME?`-guarded one), the tournament passes **99.4%** of oracle cases (**853/858**) versus **93.4%** (**801/858**) for single-shot.
+**Migrate Excel logic to code you own — with proof it matches.**
 
-**Fireworks Ultra-fast makes that reliability affordable.** Of the **93** Nexus calls recorded across the 10-workbook benchmark, **60/93** ran on Fireworks Ultra-fast open-weight models — **45× `deepseek-v4p1-flash-1017-ultrafast`** and **15× `deepseek-v4p1-flash-1214-ultrafast`** — alongside **32× `glm-5p3`** and **1× `glm-5p3-flash`**. Measured in [`benchmarks/results.json`](benchmarks/results.json), single-shot latencies run **22.6s–89.2s** and fail **8/10** workbooks, while the tournament verifies **8/10**; **60/93** Nexus calls on Ultra-fast models make parallel multi-branch generation with counterexample repair practical in minutes.
+CellProof turns a business `.xlsx` spreadsheet into an executable oracle (LibreOffice Calc on Modal), runs a speculative tournament on Fireworks Nexus (`model: "auto"`), and produces readable, dependency-free TypeScript, a standalone offline calculator, and tests that verify equivalence case by case. Across the 10-workbook benchmark it verifies **8/10** workbooks with **0 divergences** over 80–106 adversarial test cases each, versus **2/10** for single-shot generation. At the case level, on the 9 workbooks both tracks can be compared on (excluding the `#NAME?`-guarded one), the tournament passes **99.4%** of oracle cases (**853/858**) versus **93.4%** (**801/858**) for single-shot.
 
-> HyperFormula runs your spreadsheet's formulas inside an engine. CellProof gives you a standalone app and dependency-free code you own, with the tests that prove it matches.
+**Why an LLM + verification instead of deterministic engines?**
+
+- **SpreadsheetWeb / HyperFormula / formula engines** execute your workbook inside an opaque runtime engine — vendor lock-in or a black-box formula interpreter, with no clean maintainable codebase for your CI.
+- **Microsoft Copilot App Builder / Power Apps** stay inside Microsoft's ecosystem without exporting an independent, dependency-free, test-backed module.
+- **CellProof** uses a speculative tournament on **Fireworks Nexus Ultra-fast** (`model: "auto"`) to synthesize readable, dependency-free TypeScript you own and drop into your CI — backed by **proof of equivalence**: boundary + multi-factor fuzz + unseen held-out cases against real LibreOffice Calc, a verification certificate, deterministic lineage, and **Compare Live**.
+
+**Fireworks Ultra-fast makes that reliability affordable.** Of the **93** Nexus calls recorded across the 10-workbook benchmark, **60/93** ran on Fireworks Ultra-fast open-weight models — **45× `deepseek-v4p1-flash-1017-ultrafast`** and **15× `deepseek-v4p1-flash-1214-ultrafast`** — alongside **32× `glm-5p3`** and **1× `glm-5p3-flash`**. Measured in [`benchmarks/results.json`](benchmarks/results.json), single-shot latencies run **22.6s–89.2s** and fail **8/10** workbooks, while the tournament verifies **8/10**; the tournament consumed **14.3×** the tokens of single-shot (~976,858 vs 68,206), and **60/93** Nexus calls on Ultra-fast models make parallel multi-branch generation with counterexample repair practical in minutes. The suite currently stands at **440 tests**.
 
 Built for the **Fireworks Ultra-fast Buildathon — Indie Track** (Dec 14–20, 2026), 100% open-weight on Fireworks Nexus.
 
