@@ -203,8 +203,9 @@ Verification is only claimed within the tested input domain listed in the certif
 
 /** Same rule as `apps/ui/src/lib/outputLabels.ts`: a label that is just `Sheet!A1`. */
 const RAW_SHEET_REF = /^[^!]+![A-Z]+\d+$/i;
-/** Business totals that deserve the primary (full-width) output card. */
-const PRIMARY_TOTAL = /\b(order total|grand total|total due|net total)\b/i;
+/** Business totals that deserve the primary (full-width) output card. Mirrors apps/ui outputLabels. */
+const PRIMARY_TOTAL =
+  /\b(order total|grand total|total due|net total|final payout|total payout|total commission|final total|total cost|total price|total freight|total charge|monthly payment|net pay|total amount|invoice total)\b/i;
 /** Stress-test cells: kept out of the printed quote summary (mirrors apps/ui outputLabels). */
 const STRESS_LABEL = /stress/i;
 

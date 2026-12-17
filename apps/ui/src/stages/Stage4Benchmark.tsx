@@ -102,7 +102,12 @@ function SummaryCard({
 }) {
   const accent = { emerald: "border-t-emerald-600", stone: "border-t-stone-400", amber: "border-t-amber-500" }[tone];
   return (
-    <div className={`rounded-lg border border-stone-200 border-t-2 ${accent} bg-white p-4`} data-testid="benchmark-kpi" data-slot="benchmark-kpi">
+    <div
+      className={`rounded-lg border border-stone-200 border-t-2 ${accent} bg-white p-4`}
+      data-testid="benchmark-kpi"
+      data-slot="benchmark-kpi"
+      data-tone={tone}
+    >
       <p className="text-[11px] font-mono uppercase tracking-wider text-stone-500" data-slot="benchmark-kpi-label">{title}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-stone-900" data-slot="benchmark-kpi-value">{value}</p>
       <p className="mt-1 text-xs leading-relaxed text-stone-500">{detail}</p>
@@ -295,7 +300,7 @@ export function BenchmarkTable({ report }: { report: BenchmarkReport }) {
               <td className="px-2 py-2 font-mono tabular-nums text-stone-800">
                 {formatInt(r.singleShot.residualDivergences)}
               </td>
-              <td className="px-2 py-2 font-mono tabular-nums text-stone-800">
+              <td className="whitespace-nowrap px-2 py-2 font-mono tabular-nums text-stone-800">
                 {formatMs(r.singleShot.timeToFinishMs)}
               </td>
               <td className="border-l border-stone-200 px-2 py-2">
@@ -304,10 +309,10 @@ export function BenchmarkTable({ report }: { report: BenchmarkReport }) {
               <td className="px-2 py-2 font-mono tabular-nums text-stone-800">
                 {formatInt(r.tournament.residualDivergences)}
               </td>
-              <td className="px-2 py-2 font-mono tabular-nums text-stone-800">
+              <td className="whitespace-nowrap px-2 py-2 font-mono tabular-nums text-stone-800">
                 {r.tournament.verified ? formatMs(r.tournament.timeToVerifiedMs) : "Not verified"}
               </td>
-              <td className="px-2 py-2 font-mono tabular-nums text-stone-800">
+              <td className="whitespace-nowrap px-2 py-2 font-mono tabular-nums text-stone-800">
                 {formatInt(r.tournament.totalTokens)} / {formatInt(r.tournament.turns)}
               </td>
               <td className="max-w-72 border-l border-stone-200 px-2 py-2 text-stone-700">

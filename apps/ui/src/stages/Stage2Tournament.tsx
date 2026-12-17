@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { DivergenceTable } from "../components/DivergenceTable";
 import { formatInt, formatMs, oracleLabel } from "../lib/cells";
 import {
@@ -185,7 +185,7 @@ function RaceCard({ run }: { run: RunState }) {
   // The single-shot node may already be evaluated while `run.singleShotResult` (from
   // `run_completed`) has not arrived: show the measured node-call latency, else "completed",
   // instead of a stale "running…".
-  const ssCalls = singleNode ? callsForNode(run.calls, singleNode.nodeId) : [];
+  const ssCalls = singleNode ? callsForNode(run.calls, singleNode.nodeId, singleNode.track) : [];
   const ssTimeText = ss
     ? formatMs(ss.latencyMs)
     : singleNode?.evaluation
@@ -236,7 +236,7 @@ function RaceCard({ run }: { run: RunState }) {
         </p>
         {ssFailure && (
           <p
-            className="mt-1 truncate whitespace-nowrap rounded border border-rose-300 bg-rose-50 px-1.5 py-0.5 font-mono text-[11px] text-rose-800"
+            className="mt-1 whitespace-normal break-words rounded border border-rose-300 bg-rose-50 px-1.5 py-0.5 font-mono text-[11px] text-rose-800"
             title={ssFailure}
             data-testid="single-shot-failure-reason"
           >
@@ -258,9 +258,19 @@ function RaceCard({ run }: { run: RunState }) {
   );
 }
 
-function Inspector({ run, node, onClose }: { run: RunState; node: TreeNode; onClose: () => void }) {
+function Inspector({
+  run,
+  node,
+  onClose,
+  scrollRef,
+}: {
+  run: RunState;
+  node: TreeNode;
+  onClose: () => void;
+  scrollRef?: RefObject<HTMLElement | null>;
+}) {
   const ev = node.evaluation;
-  const calls = callsForNode(run.calls, node.nodeId);
+  const calls = callsForNode(run.calls, node.nodeId, node.track);
   const completed = run.completed;
   const code =
     completed?.artifact &&
@@ -271,6 +281,7 @@ function Inspector({ run, node, onClose }: { run: RunState; node: TreeNode; onCl
 
   return (
     <aside
+      ref={scrollRef}
       className="flex max-h-[80vh] w-full flex-col gap-3 overflow-y-auto rounded-lg border border-stone-200 bg-white p-3 lg:w-[460px]"
       data-slot="node-inspector"
       aria-label="Node inspector"
@@ -291,7 +302,11 @@ function Inspector({ run, node, onClose }: { run: RunState; node: TreeNode; onCl
       <div className="text-xs text-stone-700">
         <p className="text-[10px] uppercase tracking-wider text-stone-500">Nexus calls</p>
         {calls.length === 0 ? (
-          <p className="text-stone-500">No telemetry call is linked to this node in the event stream.</p>
+          <p className="text-stone-500">
+            {run.isRecordedReplay
+              ? "Per-node call linking is available on live runs (recorded replay telemetry is summarized in the HUD)."
+              : "No telemetry call is linked to this node in the event stream."}
+          </p>
         ) : (
           <table className="mt-1 w-full text-left font-mono">
             <thead className="text-stone-500">
@@ -356,6 +371,14 @@ function Inspector({ run, node, onClose }: { run: RunState; node: TreeNode; onCl
 
 export function Stage2Tournament({ run, onOpenApp, onResume }: Stage2Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const inspectorRef = useRef<HTMLElement>(null);
+  // Bring the Node Inspector into view when a node is selected.
+  useEffect(() => {
+    if (!selectedId) return;
+    if (typeof inspectorRef.current?.scrollIntoView === "function") {
+      inspectorRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [selectedId]);
   // Live run still waiting on the oracle's cases or the first evaluated candidate.
   const waitingLive =
     run.phase === "running" &&
@@ -502,7 +525,7 @@ export function Stage2Tournament({ run, onOpenApp, onResume }: Stage2Props) {
             </details>
           )}
         </div>
-        {selected && <Inspector run={run} node={selected} onClose={() => setSelectedId(null)} />}
+        {selected && <Inspector run={run} node={selected} onClose={() => setSelectedId(null)} scrollRef={inspectorRef} />}
       </div>
     </div>
   );

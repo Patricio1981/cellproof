@@ -263,14 +263,15 @@ describe("Stage 2 — clear status copy", () => {
     expect(screen.getByTestId("live-elapsed")).toHaveTextContent("3s elapsed");
   });
 
-  it("explains a failed Single-shot with its headline counterexample (full text in title)", () => {
+  it("explains a failed Single-shot with its headline counterexample (full text in title, wrapped in place)", () => {
     const headline = "ROUND(-2.5,0) · LibreOffice -3 · candidate -2";
     render(<Stage2Tournament run={reduce([started(false), singleShotSpawned, singleShotEvaluated(headline)])} onOpenApp={vi.fn()} />);
     const reason = screen.getByTestId("single-shot-failure-reason");
     expect(reason).toHaveTextContent(`Why it failed: ${headline}`);
     expect(reason).toHaveAttribute("title", headline);
-    expect(reason.className).toContain("truncate");
-    expect(reason.className).toContain("whitespace-nowrap");
+    expect(reason.className).toContain("whitespace-normal");
+    expect(reason.className).toContain("break-words");
+    expect(reason.className).not.toContain("truncate");
   });
 
   it("falls back to 'Format/export error' when a 0/80 Single-shot has no counterexample", () => {

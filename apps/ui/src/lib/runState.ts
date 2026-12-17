@@ -330,9 +330,22 @@ export function heldOutDivergentCases(ev: NodeEvaluated): number {
   return Math.max(0, ev.heldOutTotalCases - ev.heldOutPassedCases);
 }
 
-/** Telemetry calls that the engine linked to this node via `callId` (exact match or `nodeId:` prefix). */
-export function callsForNode(calls: NexusCallTelemetry[], nodeId: string): NexusCallTelemetry[] {
-  return calls.filter((c) => c.callId === nodeId || c.callId.startsWith(`${nodeId}:`) || c.callId.startsWith(`${nodeId}/`));
+/**
+ * Telemetry calls that the engine linked to this node via `callId` (exact match or `nodeId:`
+ * / `nodeId/` prefix). When no call carries the prefix and `track === "single_shot"`, fall back
+ * to all `single_shot`-role calls so pre-recorded replays (which predate `callIdPrefix`) also
+ * link their single-shot call honestly.
+ */
+export function callsForNode(
+  calls: NexusCallTelemetry[],
+  nodeId: string,
+  track?: TreeNode["track"],
+): NexusCallTelemetry[] {
+  const linked = calls.filter(
+    (c) => c.callId === nodeId || c.callId.startsWith(`${nodeId}:`) || c.callId.startsWith(`${nodeId}/`),
+  );
+  if (linked.length > 0 || track !== "single_shot") return linked;
+  return calls.filter((c) => c.role === "single_shot");
 }
 
 /** LibreOffice intermediates to use for lineage: live ones win once Compare Live has run. */

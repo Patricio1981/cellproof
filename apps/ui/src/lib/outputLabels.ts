@@ -10,7 +10,8 @@ export interface LabelledCard {
 const RAW_SHEET_REF = /^[^!]+![A-Z]+\d+$/i;
 
 /** Business totals that deserve the primary (large) output card. */
-const PRIMARY_TOTAL = /\b(order total|grand total|total due|net total)\b/i;
+const PRIMARY_TOTAL =
+  /\b(order total|grand total|total due|net total|final payout|total payout|total commission|final total|total cost|total price|total freight|total charge|monthly payment|net pay|total amount|invoice total)\b/i;
 
 function isRawRefLabel(card: LabelledCard): boolean {
   const label = card.label.trim();

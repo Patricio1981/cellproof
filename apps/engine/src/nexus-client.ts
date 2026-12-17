@@ -31,6 +31,12 @@ export interface ChatRequest {
   reasoningEffort?: "low" | "medium" | "high" | "none";
   /** Optional external cancellation (e.g. a time-boxed fuzz call). */
   signal?: AbortSignal;
+  /**
+   * Optional node id to link this call to a tournament node. When provided, `callId` is
+   * formatted as `${callIdPrefix}:${randomUUID()}` (still a plain string, compatible with the
+   * frozen `NexusCallTelemetrySchema`).
+   */
+  callIdPrefix?: string;
 }
 
 export interface ChatResult {
@@ -95,13 +101,15 @@ export function buildTelemetry(args: {
   latencyMs: number;
   ttftMs: number | null;
   streamUsed: boolean;
+  /** Optional node id prefix; when provided `callId` becomes `${callIdPrefix}:${randomUUID()}`. */
+  callIdPrefix?: string;
 }): NexusCallTelemetry {
   const promptTokens = countOrNull(args.raw.usage?.prompt_tokens);
   const completionTokens = countOrNull(args.raw.usage?.completion_tokens);
   const latencyMs = Math.max(0, args.latencyMs);
   const ttftMs = args.streamUsed && args.ttftMs !== null ? Math.max(0, args.ttftMs) : null;
   const telemetry: NexusCallTelemetry = {
-    callId: randomUUID(),
+    callId: args.callIdPrefix ? `${args.callIdPrefix}:${randomUUID()}` : randomUUID(),
     role: args.role,
     requestedModel: NEXUS_MODEL,
     servedModel: args.raw.model,
@@ -262,7 +270,14 @@ export class NexusClient implements LlmClient {
         try {
           const s = await this.runStream(request, controller.signal);
           const telemetry = record(
-            buildTelemetry({ role: request.role, raw: s.raw, latencyMs: s.latencyMs, ttftMs: s.ttftMs, streamUsed: true }),
+            buildTelemetry({
+              role: request.role,
+              raw: s.raw,
+              latencyMs: s.latencyMs,
+              ttftMs: s.ttftMs,
+              streamUsed: true,
+              ...(request.callIdPrefix ? { callIdPrefix: request.callIdPrefix } : {}),
+            }),
           );
           // Automatic fallback: the stream must carry usage AND model (and content) to be trusted.
           if (s.raw.usage !== null && s.raw.model !== null) {
@@ -281,7 +296,14 @@ export class NexusClient implements LlmClient {
       }
       const n = await this.runNonStream(request, controller.signal);
       const telemetry = record(
-        buildTelemetry({ role: request.role, raw: n.raw, latencyMs: n.latencyMs, ttftMs: null, streamUsed: false }),
+        buildTelemetry({
+          role: request.role,
+          raw: n.raw,
+          latencyMs: n.latencyMs,
+          ttftMs: null,
+          streamUsed: false,
+          ...(request.callIdPrefix ? { callIdPrefix: request.callIdPrefix } : {}),
+        }),
       );
       return { content: n.content, telemetry, calls };
     } finally {

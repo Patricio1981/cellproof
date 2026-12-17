@@ -112,7 +112,7 @@ pnpm --filter benchmark-workbooks bench -- --markdown
 
 Single-package checks: `pnpm --filter @cellproof/contracts test`, `pnpm --filter @cellproof/engine test`, `pnpm --filter @cellproof/ui test`, `pnpm --filter benchmark-workbooks test`.
 
-Current verified test suite total: **401 tests** (144 contracts + 104 engine + 103 UI + 26 benchmarks + 24 pytest).
+Current verified test suite total: **425 tests** (144 contracts + 113 engine + 118 UI + 26 benchmarks + 24 pytest).
 
 ## Deployment
 

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { BYOK_HEADER } from "@cellproof/contracts";
 
 export interface ApiKeyModalProps {
@@ -10,7 +11,20 @@ export interface ApiKeyModalProps {
 export function ApiKeyModal({ initialKey, onSave, onClose }: ApiKeyModalProps) {
   const [value, setValue] = useState(initialKey ?? "");
 
-  return (
+  // Escape closes the modal cleanly (overlay click and Cancel remain available).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  // Portaled to document.body: the HUD header uses `backdrop-filter`, which makes it the
+  // containing block for `position: fixed` and would vertically clip the modal off-screen.
+  // The portal also lifts the modal out of `[data-slot="hud"]` CSS inheritance (e.g. the
+  // white-on-white `.text-stone-700` override) so it renders on its own parchment surface.
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/40 backdrop-blur-xs"
       role="dialog"
@@ -28,8 +42,10 @@ export function ApiKeyModal({ initialKey, onSave, onClose }: ApiKeyModalProps) {
         </h2>
         <p className="mt-2 text-sm text-stone-600">
           Optional. Runs without a key use the shared server quota (rate-limited per IP). Your key is sent only as the{" "}
-          <code className="rounded bg-stone-100 px-1 text-xs text-stone-700">{BYOK_HEADER}</code> header when you start a
-          run, and is kept in this tab&apos;s session storage.
+          <code className="rounded bg-stone-200/80 px-1 text-xs text-stone-800" data-testid="byok-header-name">
+            {BYOK_HEADER}
+          </code>{" "}
+          header when you start a run, and is kept in this tab&apos;s session storage.
         </p>
         <label className="mt-4 block text-xs font-medium uppercase tracking-wide text-stone-500" htmlFor="byok-input">
           Fireworks API key
@@ -48,7 +64,7 @@ export function ApiKeyModal({ initialKey, onSave, onClose }: ApiKeyModalProps) {
           <button
             type="button"
             onClick={() => onSave(null)}
-            className="rounded px-3 py-1.5 text-sm text-stone-500 hover:text-rose-700 disabled:opacity-40"
+            className="rounded px-3 py-1.5 text-sm text-stone-600 hover:text-rose-700 disabled:text-stone-500 disabled:opacity-60"
             disabled={!initialKey}
           >
             Remove key
@@ -71,6 +87,7 @@ export function ApiKeyModal({ initialKey, onSave, onClose }: ApiKeyModalProps) {
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

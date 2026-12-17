@@ -342,8 +342,18 @@ html[data-theme="swiss"] [data-slot="benchmark-title"],
 html[data-theme="swiss"] [data-slot="app-title"] {
   color: #111111;
 }
-html[data-theme="swiss"] [data-slot="benchmark-kpi-value"] {
+/* Benchmark KPI values get semantic tone colors (all AA+ on the #F4EDE0 parchment card):
+   emerald = verified headline, stone = dark ink baseline, amber = honest non-verified. */
+html[data-theme="swiss"] [data-slot="benchmark-kpi"][data-tone="emerald"] [data-slot="benchmark-kpi-value"] {
   color: #047857;
+  font-family: var(--font-mono);
+}
+html[data-theme="swiss"] [data-slot="benchmark-kpi"][data-tone="stone"] [data-slot="benchmark-kpi-value"] {
+  color: #1C1917;
+  font-family: var(--font-mono);
+}
+html[data-theme="swiss"] [data-slot="benchmark-kpi"][data-tone="amber"] [data-slot="benchmark-kpi-value"] {
+  color: #B45309;
   font-family: var(--font-mono);
 }
 

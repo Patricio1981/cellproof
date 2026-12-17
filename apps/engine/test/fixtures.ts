@@ -264,6 +264,7 @@ export class ScriptedLlm implements LlmClient {
       latencyMs: 500,
       ttftMs: 100,
       streamUsed: true,
+      ...(request.callIdPrefix ? { callIdPrefix: request.callIdPrefix } : {}),
     });
     onCall?.(telemetry);
     return { content, telemetry, calls: [telemetry] };

@@ -193,8 +193,20 @@ export async function runTournament(input: TournamentInput, deps: TournamentDeps
     }
     emit({ type: "nexus_telemetry", call, cumulative: { ...summary, servedModelsHistogram: { ...summary.servedModelsHistogram } } });
   };
-  const chat = (role: NexusCallRole, messages: ChatMessage[], signal?: AbortSignal) =>
-    deps.llm.chat({ role, messages, ...(signal ? { signal } : {}) }, onCall);
+  const chat = (
+    role: NexusCallRole,
+    messages: ChatMessage[],
+    opts: { signal?: AbortSignal; callIdPrefix?: string } = {},
+  ) =>
+    deps.llm.chat(
+      {
+        role,
+        messages,
+        ...(opts.signal ? { signal: opts.signal } : {}),
+        ...(opts.callIdPrefix ? { callIdPrefix: opts.callIdPrefix } : {}),
+      },
+      onCall,
+    );
 
   emit({
     type: "run_started",
@@ -224,7 +236,7 @@ export async function runTournament(input: TournamentInput, deps: TournamentDeps
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), input.fuzzTimeoutMs ?? 25_000);
     try {
-      const res = await chat("fuzz_gen", fuzzMessages(ctx, MAX_FUZZ_CASES), controller.signal);
+      const res = await chat("fuzz_gen", fuzzMessages(ctx, MAX_FUZZ_CASES), { signal: controller.signal });
       llmFuzz = parseFuzzCases(res.content, input.inputs, deterministic);
     } catch {
       warnings.push("Nexus fuzz generation unavailable for this run; deterministic multi-factor fuzz cases were used instead.");
@@ -338,7 +350,8 @@ export async function runTournament(input: TournamentInput, deps: TournamentDeps
   const generateAndEvaluate = async (node: TournamentNode, role: NexusCallRole, messages: ChatMessage[]) => {
     const t0 = performance.now();
     try {
-      const res = await chat(role, messages);
+      // Link the call to its node so the UI's Node Inspector can match it by `callId` prefix.
+      const res = await chat(role, messages, { callIdPrefix: node.nodeId });
       node.servedModel = res.telemetry.servedModel;
       node.codeTs = extractCode(res.content);
     } catch (err) {

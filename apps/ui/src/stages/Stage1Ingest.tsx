@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { InspectResponse, SheetCellPreview } from "@cellproof/contracts";
 import { SheetGrid } from "../components/SheetGrid";
 import { FormulaAuditCard, isAuditBlocking } from "../components/FormulaAuditCard";
@@ -519,6 +519,11 @@ export function Stage1Ingest(props: Stage1Props) {
   const [selected, setSelected] = useState<{ sheet: string; cell: SheetCellPreview | null; row: number; col: number } | null>(
     null,
   );
+  // Clear the Cell Inspector when a different workbook is loaded (the previous cell ref
+  // no longer refers to the sheet on screen).
+  useEffect(() => {
+    setSelected(null);
+  }, [inspect?.workbookHash]);
   const { inputKeys, outputKeys } = roleKeys(config);
 
   return (
