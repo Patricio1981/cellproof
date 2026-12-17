@@ -10,7 +10,7 @@ CellProof turns a business `.xlsx` spreadsheet into an executable oracle (LibreO
 - **Microsoft Copilot App Builder / Power Apps** stay inside Microsoft's ecosystem without exporting an independent, dependency-free, test-backed module.
 - **CellProof** uses a speculative tournament on **Fireworks Nexus Ultra-fast** (`model: "auto"`) to synthesize readable, dependency-free TypeScript you own and drop into your CI — backed by **proof of equivalence**: boundary + multi-factor fuzz + unseen held-out cases against real LibreOffice Calc, a verification certificate, deterministic lineage, and **Compare Live**.
 
-**Fireworks Ultra-fast makes that reliability affordable.** Of the **93** Nexus calls recorded across the 10-workbook benchmark, **60/93** ran on Fireworks Ultra-fast open-weight models — **45× `deepseek-v4p1-flash-1017-ultrafast`** and **15× `deepseek-v4p1-flash-1214-ultrafast`** — alongside **32× `glm-5p3`** and **1× `glm-5p3-flash`**. Measured in [`benchmarks/results.json`](benchmarks/results.json), single-shot latencies run **22.6s–89.2s** and fail **8/10** workbooks, while the tournament verifies **8/10**; the tournament consumed **14.3×** the tokens of single-shot (~976,858 vs 68,206), and **60/93** Nexus calls on Ultra-fast models make parallel multi-branch generation with counterexample repair practical in minutes. The suite currently stands at **440 tests**.
+**Fireworks Ultra-fast makes that reliability affordable.** Of the **93** Nexus calls recorded across the 10-workbook benchmark, **60/93** ran on Fireworks Ultra-fast open-weight models — **45× `deepseek-v4p1-flash-1017-ultrafast`** and **15× `deepseek-v4p1-flash-1214-ultrafast`** — alongside **32× `glm-5p3`** and **1× `glm-5p3-flash`**. Measured in [`benchmarks/results.json`](benchmarks/results.json), single-shot latencies run **22.6s–89.2s** and fail **8/10** workbooks, while the tournament verifies **8/10**; the tournament consumed **14.3×** the tokens of single-shot (~976,858 vs 68,206), and **60/93** Nexus calls on Ultra-fast models make parallel multi-branch generation with counterexample repair practical in minutes. The suite currently stands at **442 tests**.
 
 Built for the **Fireworks Ultra-fast Buildathon — Indie Track** (Dec 14–20, 2026), 100% open-weight on Fireworks Nexus.
 
@@ -118,7 +118,7 @@ pnpm --filter benchmark-workbooks bench -- --markdown
 
 Single-package checks: `pnpm --filter @cellproof/contracts test`, `pnpm --filter @cellproof/engine test`, `pnpm --filter @cellproof/ui test`, `pnpm --filter benchmark-workbooks test`.
 
-Current verified test suite total: **440 tests** (144 contracts + 127 engine + 119 UI + 26 benchmarks + 24 pytest).
+Current verified test suite total: **442 tests** (144 contracts + 129 engine + 119 UI + 26 benchmarks + 24 pytest).
 
 ## Deployment
 

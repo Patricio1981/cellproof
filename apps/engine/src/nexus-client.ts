@@ -45,6 +45,8 @@ export interface ChatResult {
   telemetry: NexusCallTelemetry;
   /** All real calls made (a stream attempt that fell back to non-stream yields 2 entries). */
   calls: NexusCallTelemetry[];
+  /** Provider finish reason (`"stop"`, `"length"`, …) when returned, else `null`. */
+  finishReason?: string | null;
 }
 
 /** Minimal LLM interface used by the tournament (mockable in tests). */
@@ -245,12 +247,14 @@ export class NexusClient implements LlmClient {
     const json = (await res.json()) as {
       model?: unknown;
       usage?: RawUsage | null;
-      choices?: Array<{ message?: { content?: string | null } }>;
+      choices?: Array<{ message?: { content?: string | null }; finish_reason?: unknown }>;
     };
     const latencyMs = this.now() - start;
     const content = json.choices?.[0]?.message?.content ?? "";
     const usage = json.usage && typeof json.usage === "object" ? json.usage : null;
-    return { content, raw: { model: modelOrNull(json.model), usage } satisfies RawExtract, latencyMs };
+    const rawFinishReason = json.choices?.[0]?.finish_reason;
+    const finishReason = typeof rawFinishReason === "string" && rawFinishReason !== "" ? rawFinishReason : null;
+    return { content, raw: { model: modelOrNull(json.model), usage } satisfies RawExtract, latencyMs, finishReason };
   }
 
   async chat(request: ChatRequest, onCall?: (call: NexusCallTelemetry) => void): Promise<ChatResult> {
@@ -281,10 +285,10 @@ export class NexusClient implements LlmClient {
           );
           // Automatic fallback: the stream must carry usage AND model (and content) to be trusted.
           if (s.raw.usage !== null && s.raw.model !== null) {
-            if (s.content !== "") return { content: s.content, telemetry, calls };
+            if (s.content !== "") return { content: s.content, telemetry, calls, finishReason: s.finishReason };
             // A truncated reasoning call (finish_reason "length", no visible content) is a real,
             // billed call — do not duplicate it with a non-stream retry.
-            if (s.finishReason === "length") return { content: "", telemetry, calls };
+            if (s.finishReason === "length") return { content: "", telemetry, calls, finishReason: s.finishReason };
           }
         } catch (err) {
           if (err instanceof NexusHttpError && (err.status === 401 || err.status === 403 || err.status === 429)) {
@@ -305,7 +309,7 @@ export class NexusClient implements LlmClient {
           ...(request.callIdPrefix ? { callIdPrefix: request.callIdPrefix } : {}),
         }),
       );
-      return { content: n.content, telemetry, calls };
+      return { content: n.content, telemetry, calls, finishReason: n.finishReason };
     } finally {
       clearTimeout(timer);
       request.signal?.removeEventListener("abort", onExternalAbort);

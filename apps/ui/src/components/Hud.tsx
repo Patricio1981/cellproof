@@ -74,7 +74,7 @@ export function Hud({ status, isRecordedReplay, calls, cumulative, apiKey, onApi
         <BrandMark />
         <div className="flex flex-col leading-tight">
           <span className="text-sm font-semibold tracking-tight text-stone-900" data-slot="hud-brand">CellProof</span>
-          <span className="text-[11px] text-stone-500" data-slot="hud-subtitle">Verified Excel → Web App</span>
+          <span className="text-[11px] text-stone-500" data-slot="hud-subtitle">Excel → Verified TypeScript</span>
         </div>
       </div>
 

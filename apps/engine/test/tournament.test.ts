@@ -268,6 +268,25 @@ describe("tournament", () => {
     );
     expect(outcome.status).toBe("verified");
   });
+
+  it("reports finishReason length truncation clearly instead of raw TypeScript transpile failed", async () => {
+    const llm = new ScriptedLlm(
+      () => fenced(BROKEN_CODE),
+      () => ({ finishReason: "length", completionTokens: 16384 }),
+    );
+    const { outcome, events } = await run(llm);
+    expect(outcome.status).toBe("unverified");
+    expect(outcome.nodes.length).toBeGreaterThan(0);
+    for (const n of outcome.nodes) {
+      expect(n.error).toBe("Output truncated at 16,384 token limit");
+      expect(n.error).not.toMatch(/TypeScript transpile failed/);
+    }
+    const evals = of(events, "node_evaluated");
+    expect(evals.length).toBe(outcome.nodes.length);
+    for (const e of evals) {
+      expect(e.headlineCounterexample).toBe("Output truncated at 16,384 token limit");
+    }
+  });
 });
 
 describe("selectTopK", () => {

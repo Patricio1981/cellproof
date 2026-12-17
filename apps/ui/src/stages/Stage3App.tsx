@@ -465,7 +465,7 @@ export function Stage3App({ inspect, config, run, exportHref, verifyLive }: Stag
   return (
     <div className="grid min-h-0 gap-3 lg:grid-cols-2 print:block" data-slot="stage3">
       {/* Left: read-only original workbook with deterministic lineage */}
-      <div className="flex min-w-0 flex-col gap-2 print:hidden">
+      <div className="flex min-w-0 flex-col gap-2 print:hidden lg:sticky lg:top-16 lg:self-start">
         <p className="text-xs text-stone-500">
           Original workbook (read-only). Click an output card to trace its upstream cells through the oracle&apos;s
           dependency graph.

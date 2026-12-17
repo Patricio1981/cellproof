@@ -69,8 +69,8 @@ const HERO_STEPS = [
   },
   {
     n: 3,
-    title: "Use & Export Standalone App",
-    blurb: "You get a working app, dependency-free code you own, and the tests that prove it matches.",
+    title: "Export Verified Code & Tests",
+    blurb: "Download dependency-free TypeScript you own, Vitest tests, and a standalone offline calculator.",
   },
 ];
 
@@ -198,7 +198,7 @@ function EvidenceCard({ onOpenBenchmark }: Pick<Stage1Props, "onOpenBenchmark">)
   const items = [
     { tag: "ORACLE", value: "Verified against real LibreOffice Calc" },
     { tag: "BENCHMARK", value: "8/10 suites verified vs 2/10 single-shot" },
-    { tag: "EXPORT", value: "0-dependency offline app.html" },
+    { tag: "EXPORT", value: "TypeScript + Vitest + offline app.html" },
   ];
   return (
     <aside

@@ -349,11 +349,13 @@ export async function runTournament(input: TournamentInput, deps: TournamentDeps
 
   const generateAndEvaluate = async (node: TournamentNode, role: NexusCallRole, messages: ChatMessage[]) => {
     const t0 = performance.now();
+    let truncated = false;
     try {
       // Link the call to its node so the UI's Node Inspector can match it by `callId` prefix.
       const res = await chat(role, messages, { callIdPrefix: node.nodeId });
       node.servedModel = res.telemetry.servedModel;
       node.codeTs = extractCode(res.content);
+      truncated = res.finishReason === "length" || (res.telemetry.completionTokens ?? 0) >= 16384;
     } catch (err) {
       node.error = `Nexus call failed: ${err instanceof Error ? err.message : String(err)}`.slice(0, 300);
     }
@@ -369,6 +371,11 @@ export async function runTournament(input: TournamentInput, deps: TournamentDeps
         totalLatencyMs: 0,
       };
       evaluation = evaluateCandidate(suite, batch, input.tolerance);
+    }
+    // A response cut off at the output-token limit produces broken/absent code; report the
+    // honest truncation reason instead of a confusing transpile syntax error.
+    if (truncated && (node.codeTs === null || evaluation.compileError !== null)) {
+      node.error = "Output truncated at 16,384 token limit";
     }
     node.evaluation = evaluation;
     node.latencyMs = performance.now() - t0;

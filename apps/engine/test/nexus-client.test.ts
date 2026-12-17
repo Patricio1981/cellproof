@@ -174,6 +174,41 @@ describe("NexusClient", () => {
     expect(res.calls).toHaveLength(2);
   });
 
+  it("populates finishReason from stream and non-stream responses", async () => {
+    const stream = fakeFetch(() =>
+      sseResponse([
+        { model: "m", choices: [{ delta: { content: "ok" } }] },
+        { model: "m", choices: [{ delta: {}, finish_reason: "stop" }], usage: { prompt_tokens: 1, completion_tokens: 2 } },
+        "[DONE]",
+      ]),
+    );
+    const streamClient = new NexusClient({ apiKey: "k", fetchImpl: stream.impl, now: clock(10) });
+    const streamRes = await streamClient.chat({ role: "candidate_gen", messages: [] });
+    expect(streamRes.finishReason).toBe("stop");
+
+    const nonStream = fakeFetch(
+      () =>
+        new Response(
+          JSON.stringify({
+            model: "m",
+            choices: [{ message: { content: "ok" }, finish_reason: "length" }],
+            usage: { prompt_tokens: 1, completion_tokens: 2 },
+          }),
+          { status: 200 },
+        ),
+    );
+    const nonStreamClient = new NexusClient({ apiKey: "k", fetchImpl: nonStream.impl, preferStream: false, now: clock(10) });
+    const nonStreamRes = await nonStreamClient.chat({ role: "candidate_gen", messages: [] });
+    expect(nonStreamRes.finishReason).toBe("length");
+
+    const absent = fakeFetch(
+      () => new Response(JSON.stringify({ model: "m", choices: [{ message: { content: "ok" } }] }), { status: 200 }),
+    );
+    const absentClient = new NexusClient({ apiKey: "k", fetchImpl: absent.impl, preferStream: false, now: clock(10) });
+    const absentRes = await absentClient.chat({ role: "candidate_gen", messages: [] });
+    expect(absentRes.finishReason).toBeNull();
+  });
+
   it("does not retry auth / rate-limit errors as non-stream", async () => {
     const { impl, calls } = fakeFetch(() => new Response("unauthorized", { status: 401 }));
     const client = new NexusClient({ apiKey: "bad", fetchImpl: impl });

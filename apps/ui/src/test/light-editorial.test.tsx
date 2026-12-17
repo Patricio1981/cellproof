@@ -126,9 +126,14 @@ describe("Light Editorial — Stage 1 hero one-click entry", () => {
     expect(within(pickerCard).getByLabelText("Preloaded demo workbook")).toBeInTheDocument();
     expect(within(pickerCard).getByRole("button", { name: "Load workbook" })).toBeInTheDocument();
     // 3-step strip.
-    for (const title of ["Inspect & Confirm I/O", "Speculative Nexus Tournament", "Use & Export Standalone App"]) {
+    for (const title of ["Inspect & Confirm I/O", "Speculative Nexus Tournament", "Export Verified Code & Tests"]) {
       expect(screen.getAllByText(title).length).toBeGreaterThan(0);
     }
+    expect(
+      screen.getByText("Download dependency-free TypeScript you own, Vitest tests, and a standalone offline calculator."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("TypeScript + Vitest + offline app.html")).toBeInTheDocument();
+    expect(screen.getByText("Excel → Verified TypeScript")).toBeInTheDocument();
     // Keyboard-accessible dropzone.
     expect(screen.getByLabelText("Upload an .xlsx workbook")).toBeInTheDocument();
     expect(screen.getByText("Drop an .xlsx workbook here")).toBeInTheDocument();

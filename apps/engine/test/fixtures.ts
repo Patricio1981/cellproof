@@ -252,22 +252,34 @@ export function fenced(code: string): string {
 
 export class ScriptedLlm implements LlmClient {
   readonly requests: ChatRequest[] = [];
-  constructor(private readonly respond: (req: ChatRequest, index: number) => string) {}
+  constructor(
+    private readonly respond: (req: ChatRequest, index: number) => string,
+    private readonly extras?: (req: ChatRequest, index: number) => { finishReason?: string | null; completionTokens?: number },
+  ) {}
 
   async chat(request: ChatRequest, onCall?: (call: NexusCallTelemetry) => void): Promise<ChatResult> {
     const index = this.requests.length;
     this.requests.push(request);
     const content = this.respond(request, index);
+    const extra = this.extras?.(request, index) ?? {};
     const telemetry = buildTelemetry({
       role: request.role,
-      raw: { model: "accounts/fireworks/models/test-model", usage: { prompt_tokens: 100, completion_tokens: 50 } },
+      raw: {
+        model: "accounts/fireworks/models/test-model",
+        usage: { prompt_tokens: 100, completion_tokens: extra.completionTokens ?? 50 },
+      },
       latencyMs: 500,
       ttftMs: 100,
       streamUsed: true,
       ...(request.callIdPrefix ? { callIdPrefix: request.callIdPrefix } : {}),
     });
     onCall?.(telemetry);
-    return { content, telemetry, calls: [telemetry] };
+    return {
+      content,
+      telemetry,
+      calls: [telemetry],
+      ...(extra.finishReason !== undefined ? { finishReason: extra.finishReason } : {}),
+    };
   }
 }
 
