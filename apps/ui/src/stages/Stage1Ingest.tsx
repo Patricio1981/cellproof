@@ -5,6 +5,7 @@ import { FormulaAuditCard, isAuditBlocking } from "../components/FormulaAuditCar
 import { DEFAULT_DEMO_ID, DEMO_WORKBOOKS, NO_REPLAY_TITLE, demoHasReplay } from "../lib/demos";
 import { roleKeys, type StudioConfig } from "../lib/studioConfig";
 import { formatCellValue, formatMs, toCellRef } from "../lib/cells";
+import { resolveOutputLabel } from "../lib/outputLabels";
 
 export interface Stage1Props {
   inspect: InspectResponse | null;
@@ -226,7 +227,7 @@ function EvidenceCard({ onOpenBenchmark }: Pick<Stage1Props, "onOpenBenchmark">)
           className="self-start text-xs font-medium text-stone-500 underline decoration-stone-300 underline-offset-4 hover:text-emerald-700 hover:decoration-emerald-400"
           data-slot="evidence-link"
         >
-          Measured benchmark: 8/10 verified vs 2/10 single-shot →
+          View full 10-workbook benchmark →
         </button>
       )}
     </aside>
@@ -245,11 +246,11 @@ function Hero(props: Stage1Props) {
               Fireworks Nexus Auto · LibreOffice Calc oracle
             </span>
             <h1 className="mt-3 max-w-xl font-serif text-4xl leading-[1.1] tracking-tight text-stone-900 sm:text-5xl" data-slot="hero-title">
-              Turn any Excel workbook into a verified web app.
+              Compile Excel logic into a verified web calculator.
             </h1>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-stone-600" data-slot="hero-copy">
-              Upload any business Excel workbook and get a verified, offline-ready web calculator—tested case by case
-              against real LibreOffice Calc before you ship.
+              Upload a pricing, commission, or tariff .xlsx to generate a portable offline calculator,
+              dependency-free TypeScript, and tests verified case by case against LibreOffice Calc.
             </p>
           </div>
 
@@ -280,13 +281,7 @@ function Hero(props: Stage1Props) {
           <Dropzone onUpload={onUpload} />
         </section>
 
-        <div className="flex flex-col gap-4 lg:col-span-5">
-          <EvidenceCard onOpenBenchmark={props.onOpenBenchmark} />
-          {/* Classic selector preserved for existing flows. */}
-          <div className="rounded-lg border border-stone-200 bg-white p-4" data-slot="demo-picker-card">
-            <DemoPicker onLoadDemo={onLoadDemo} inspecting={inspecting} />
-          </div>
-        </div>
+        <EvidenceCard onOpenBenchmark={props.onOpenBenchmark} />
       </div>
 
       {/* Editorial rhythm strip — the three-step flow with retro-technical numbering. */}
@@ -323,6 +318,15 @@ function Hero(props: Stage1Props) {
             </button>
           ))}
         </div>
+        {/* Classic selector preserved for existing flows. */}
+        <details className="mt-3 rounded-lg border border-stone-200 bg-white p-3" data-slot="demo-picker-card">
+          <summary className="cursor-pointer text-xs font-medium text-stone-600">
+            More preloaded workbooks (all {DEMO_WORKBOOKS.length})
+          </summary>
+          <div className="mt-2">
+            <DemoPicker onLoadDemo={onLoadDemo} inspecting={inspecting} />
+          </div>
+        </details>
       </div>
     </div>
   );
@@ -473,18 +477,21 @@ function ConfigPanel(props: Stage1Props & { inspect: InspectResponse; config: St
         </h3>
         {config.outputs.length === 0 && <p className="mt-1 text-xs text-stone-500">No output cells were detected.</p>}
         <ul className="mt-1 max-h-48 space-y-1.5 overflow-y-auto">
-          {config.outputs.map((o) => (
-            <li key={o.id}>
-              <label className="flex items-center gap-2 rounded-lg border border-stone-200 bg-stone-50/70 p-1.5 text-xs text-stone-700" data-slot="config-item">
-                <input type="checkbox" checked={o.enabled} onChange={(e) => setOutput(o.id, e.target.checked)} />
-                <span className="h-2 w-2 rounded-sm bg-emerald-500" aria-hidden />
-                <span className="font-medium">{o.label}</span>
-                {o.label.trim().toLowerCase() !== o.cellRef.trim().toLowerCase() && (
-                  <span className="ml-auto font-mono text-stone-500">{o.cellRef}</span>
-                )}
-              </label>
-            </li>
-          ))}
+          {config.outputs.map((o) => {
+            const displayLabel = resolveOutputLabel({ label: o.label, cellRef: o.cellRef }, inspect.sheets);
+            return (
+              <li key={o.id}>
+                <label className="flex items-center gap-2 rounded-lg border border-stone-200 bg-stone-50/70 p-1.5 text-xs text-stone-700" data-slot="config-item">
+                  <input type="checkbox" checked={o.enabled} onChange={(e) => setOutput(o.id, e.target.checked)} />
+                  <span className="h-2 w-2 rounded-sm bg-emerald-500" aria-hidden />
+                  <span className="font-medium">{displayLabel}</span>
+                  {displayLabel.trim().toLowerCase() !== o.cellRef.trim().toLowerCase() && (
+                    <span className="ml-auto font-mono text-stone-500">{o.cellRef}</span>
+                  )}
+                </label>
+              </li>
+            );
+          })}
         </ul>
       </section>
 

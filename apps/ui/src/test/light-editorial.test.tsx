@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { RunSseEvent } from "@cellproof/contracts";
+import type { InspectResponse, RunSseEvent } from "@cellproof/contracts";
 import { App, type StudioApi } from "../App";
 import { Hud } from "../components/Hud";
+import { DEMO_WORKBOOKS } from "../lib/demos";
+import { Stage1Ingest } from "../stages/Stage1Ingest";
+import { configFromInspect } from "../lib/studioConfig";
 import { buildRun, inspectFixture } from "./fixtures";
 
 function replayEvents(): RunSseEvent[] {
@@ -50,7 +53,7 @@ describe("Light Editorial — HUD quiet idle state", () => {
       />,
     );
     expect(screen.getByTestId("hud-status")).toHaveTextContent("Idle");
-    expect(screen.getByTestId("hud-idle-ready")).toHaveTextContent("Fireworks Nexus Auto · Ready");
+    expect(screen.getByTestId("hud-idle-ready")).toHaveTextContent(/^Fireworks Nexus Auto$/);
     // No wall of zeroed metrics while nothing has run.
     expect(screen.queryByLabelText("Served models")).not.toBeInTheDocument();
     expect(screen.queryByTestId("hud-tokens")).not.toBeInTheDocument();
@@ -104,17 +107,24 @@ describe("Light Editorial — Stage 1 hero one-click entry", () => {
     const api = heroApi();
     render(<App api={api} />);
 
-    expect(screen.getByRole("heading", { level: 1, name: "Turn any Excel workbook into a verified web app." })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Compile Excel logic into a verified web calculator." }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Fireworks Nexus Auto · LibreOffice Calc oracle")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Upload any business Excel workbook and get a verified, offline-ready web calculator—tested case by case against real LibreOffice Calc before you ship.",
+        "Upload a pricing, commission, or tariff .xlsx to generate a portable offline calculator, dependency-free TypeScript, and tests verified case by case against LibreOffice Calc.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/HyperFormula runs your spreadsheet's formulas/)).not.toBeInTheDocument();
-    // The classic select + Load workbook are preserved for existing flows.
-    expect(screen.getByLabelText("Preloaded demo workbook")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Load workbook" })).toBeInTheDocument();
+    // The classic select + Load workbook are preserved for existing flows, collapsed
+    // under the 4 quick-start demo cards.
+    const pickerCard = document.querySelector<HTMLElement>('[data-slot="demo-picker-card"]');
+    if (!pickerCard) throw new Error("demo picker card not rendered");
+    expect(pickerCard.tagName).toBe("DETAILS");
+    expect(within(pickerCard).getByText(`More preloaded workbooks (all ${DEMO_WORKBOOKS.length})`)).toBeInTheDocument();
+    expect(within(pickerCard).getByLabelText("Preloaded demo workbook")).toBeInTheDocument();
+    expect(within(pickerCard).getByRole("button", { name: "Load workbook" })).toBeInTheDocument();
     // 3-step strip.
     for (const title of ["Inspect & Confirm I/O", "Speculative Nexus Tournament", "Use & Export Standalone App"]) {
       expect(screen.getAllByText(title).length).toBeGreaterThan(0);
@@ -158,7 +168,103 @@ describe("Light Editorial — Stage 1 hero one-click entry", () => {
     const api = heroApi({ fetchBenchmarks: vi.fn().mockRejectedValue(new Error("offline")) });
     render(<App api={api} />);
 
-    await user.click(screen.getByRole("button", { name: /Measured benchmark: 8\/10 verified vs 2\/10 single-shot/ }));
+    await user.click(screen.getByRole("button", { name: /View full 10-workbook benchmark/ }));
     expect(screen.getByRole("heading", { name: "Benchmark — Single-shot vs Nexus Tournament" })).toBeInTheDocument();
+  });
+});
+
+// Hero-workbook shape: raw `Quote!D22`/`Quote!D32` suggested-output labels with row captions.
+const inspectWithRawQuoteOutputs: InspectResponse = {
+  ...inspectFixture,
+  sheets: [
+    {
+      name: "Quote",
+      maxRow: 32,
+      maxCol: 4,
+      cells: [
+        { ref: "Quote!A2", row: 2, col: 1, cachedValue: { kind: "string", value: "Quantity" }, formattedValue: "Quantity" },
+        { ref: "Quote!B2", row: 2, col: 2, cachedValue: { kind: "number", value: 10 }, formattedValue: "10" },
+        {
+          ref: "Quote!A22",
+          row: 22,
+          col: 1,
+          cachedValue: { kind: "string", value: "Volume Tier Rate:" },
+          formattedValue: "Volume Tier Rate:",
+        },
+        {
+          ref: "Quote!D22",
+          row: 22,
+          col: 4,
+          rawFormula: "=VLOOKUP(B2,'Tiered Rates'!A2:C4,3,TRUE)",
+          cachedValue: { kind: "number", value: 1.25 },
+          formattedValue: "1.25",
+        },
+        {
+          ref: "Quote!A32",
+          row: 32,
+          col: 1,
+          cachedValue: { kind: "string", value: "Order Total:" },
+          formattedValue: "Order Total:",
+        },
+        {
+          ref: "Quote!D32",
+          row: 32,
+          col: 4,
+          rawFormula: "=ROUND(B2*D22,2)",
+          cachedValue: { kind: "number", value: 12.5 },
+          formattedValue: "$12.50",
+        },
+      ],
+    },
+  ],
+  suggestedOutputs: [
+    {
+      id: "rate",
+      cellRef: "Quote!D22",
+      label: "Quote!D22",
+      valueType: "number",
+      formula: "=VLOOKUP(B2,'Tiered Rates'!A2:C4,3,TRUE)",
+      dependencyRefs: ["Quote!B2"],
+    },
+    {
+      id: "total",
+      cellRef: "Quote!D32",
+      label: "Quote!D32",
+      valueType: "number",
+      formula: "=ROUND(B2*D22,2)",
+      dependencyRefs: ["Quote!B2", "Quote!D22"],
+    },
+  ],
+};
+
+describe("Light Editorial — Stage 1 ConfigPanel business output labels", () => {
+  it("resolves raw output cell refs (Quote!D32) to human business labels (Order Total) from inspect.sheets", () => {
+    render(
+      <Stage1Ingest
+        inspect={inspectWithRawQuoteOutputs}
+        loadedDemoId={null}
+        inspecting={false}
+        inspectError={null}
+        config={configFromInspect(inspectWithRawQuoteOutputs)}
+        onConfigChange={vi.fn()}
+        onLoadDemo={vi.fn()}
+        onUpload={vi.fn()}
+        onRun={vi.fn()}
+        onReplay={vi.fn()}
+        runBusy={false}
+        runError={null}
+        quotaExhausted={false}
+        hasApiKey={false}
+      />,
+    );
+    const aside = screen.getByLabelText("Run configuration");
+    // Raw refs become their row captions from the original workbook.
+    expect(within(aside).getByText("Order Total")).toBeInTheDocument();
+    expect(within(aside).getByText("Volume Tier Rate")).toBeInTheDocument();
+    // The raw cell address is kept once per output, as the subtle monospace tag.
+    expect(within(aside).getAllByText("Quote!D32")).toHaveLength(1);
+    expect(within(aside).getAllByText("Quote!D22")).toHaveLength(1);
+    // Inputs keep their generator labels (never raw-ref resolved).
+    expect(within(aside).getByText("Quantity")).toBeInTheDocument();
   });
 });

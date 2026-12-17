@@ -115,7 +115,7 @@ export function Hud({ status, isRecordedReplay, calls, cumulative, apiKey, onApi
             data-testid="hud-idle-ready"
             data-slot="hud-idle-pill"
           >
-            Fireworks Nexus Auto · Ready
+            Fireworks Nexus Auto
           </span>
         </div>
       ) : (
