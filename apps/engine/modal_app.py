@@ -56,6 +56,8 @@ image = (
             "PORT": "8080",
             "BENCHMARKS_DIR": "/repo/benchmarks",
             "REPLAYS_DIR": "/repo/apps/engine/replays",
+            # Lock the API CORS policy to the public Modal UI origin (no wildcard).
+            "CORS_ORIGIN": "https://utcmitgol--cellproof.us-east.modal.run",
         }
     )
 )

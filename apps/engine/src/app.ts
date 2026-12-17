@@ -73,8 +73,18 @@ export interface EngineApp {
 const sha256Hex = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
 function clientIp(c: Context): string {
-  const fly = c.req.header("fly-client-ip");
-  if (fly && fly.trim() !== "") return fly.trim();
+  // `fly-client-ip` is only set by the Fly.io proxy; everywhere else (e.g. Modal)
+  // it is a client-controlled header, so trusting it would let anyone dodge the
+  // per-IP limit. Only honor it when we know we run on Fly.
+  if (process.env.FLY_APP_NAME) {
+    const fly = c.req.header("fly-client-ip")?.trim();
+    if (fly) return fly;
+  }
+  const forwarded = c.req.header("x-forwarded-for");
+  const firstForwarded = forwarded?.split(",").map((s) => s.trim()).find((s) => s !== "");
+  if (firstForwarded) return firstForwarded;
+  const real = c.req.header("x-real-ip")?.trim();
+  if (real) return real;
   try {
     const addr = getConnInfo(c).remote.address;
     if (addr) return addr;
@@ -88,8 +98,32 @@ function jsonError(c: Context, status: 400 | 404 | 409 | 422 | 429 | 500 | 502 |
   return c.json({ error, ...extra }, status);
 }
 
-function oracleStatus(err: unknown): 502 | 503 {
-  return err instanceof OracleError && err.status === 503 ? 503 : 502;
+function oracleStatus(err: unknown): 422 | 502 | 503 {
+  if (err instanceof OracleError && (err.status === 400 || err.status === 422)) return 422;
+  if (err instanceof OracleError && err.status === 503) return 503;
+  return 502;
+}
+
+/**
+ * Human-safe message for an oracle failure: the oracle surfaces FastAPI
+ * `{"detail": "..."}` bodies, which must never leak to the client verbatim.
+ * 4xx rejections get a clean message (the `detail` string when extractable,
+ * otherwise `fallback`); everything else keeps the error's own text.
+ */
+function oracleErrorMessage(err: unknown, fallback = "Invalid or unreadable .xlsx workbook"): string {
+  if (!(err instanceof OracleError) || (err.status !== 400 && err.status !== 422)) {
+    return err instanceof Error ? err.message : "Oracle request failed";
+  }
+  const blob = /\{[\s\S]*\}\s*$/.exec(err.message);
+  if (blob) {
+    try {
+      const detail = (JSON.parse(blob[0]) as { detail?: unknown }).detail;
+      if (typeof detail === "string" && detail.trim() !== "") return detail;
+    } catch {
+      /* not JSON — fall through to the clean fallback */
+    }
+  }
+  return fallback;
 }
 
 /** Streams a run's events (history first, then live) as SSE `data:` JSON lines. */
@@ -253,7 +287,7 @@ export function createApp(deps: AppDeps): EngineApp {
         if (demoRefs) raw = curateInspectRefs(raw, demoRefs.inputRefs, demoRefs.outputRefs);
         inspect = InspectResponseSchema.parse(enrichInspectResponse(raw));
       } catch (err) {
-        return jsonError(c, oracleStatus(err), err instanceof Error ? err.message : "Oracle inspect failed");
+        return jsonError(c, oracleStatus(err), oracleErrorMessage(err));
       }
       const localHash = sha256Hex(bytes);
       for (const hash of new Set([inspect.workbookHash.toLowerCase(), localHash])) {
@@ -433,7 +467,7 @@ export function createApp(deps: AppDeps): EngineApp {
     ]);
     if (!oracleResult.ok) {
       const err = oracleResult.err;
-      return jsonError(c, oracleStatus(err), err instanceof Error ? err.message : "Oracle evaluation failed");
+      return jsonError(c, oracleStatus(err), oracleErrorMessage(err, "Oracle could not evaluate this workbook"));
     }
     const oracleRes = oracleResult.r;
     const item = oracleRes.results.find((r) => r.caseId === "live");
@@ -570,19 +604,42 @@ export function createApp(deps: AppDeps): EngineApp {
 
   app.all("/api/*", (c) => jsonError(c, 404, "Not found"));
 
+  // ------------------------------------------------------------------ robots.txt
+  app.get("/robots.txt", (c) =>
+    c.text("User-agent: *\nAllow: /\n", 200, {
+      "Content-Type": "text/plain; charset=utf-8",
+      "X-Content-Type-Options": "nosniff",
+    }),
+  );
+
   // ------------------------------------------------------------------ static UI (optional)
   if (config.uiDistDir) {
     const root = resolve(config.uiDistDir);
+    const index = join(root, "index.html");
     app.get("*", async (c) => {
-      const urlPath = decodeURIComponent(new URL(c.req.url).pathname);
+      let urlPath: string;
+      try {
+        urlPath = decodeURIComponent(new URL(c.req.url).pathname);
+      } catch {
+        // Malformed percent-escapes (e.g. `/%E0%A4%A`) throw URIError.
+        return c.text("Bad Request", 400);
+      }
       let file = resolve(root, `.${urlPath}`);
       const rel = relative(root, file);
       if (rel.startsWith("..") || isAbsolute(rel)) return c.notFound();
       const isFile = await stat(file).then((s) => s.isFile()).catch(() => false);
-      if (!isFile) file = join(root, "index.html");
+      if (!isFile) {
+        // A path that looks like a file (has an extension or lives under /assets/)
+        // is a real 404 — only extensionless SPA routes fall back to index.html.
+        if (extname(urlPath) !== "" || urlPath.startsWith("/assets/")) return c.notFound();
+        file = index;
+      }
       const body = await readFile(file);
       const type = CONTENT_TYPES[extname(file).toLowerCase()] ?? "application/octet-stream";
-      return c.body(new Uint8Array(body), 200, { "Content-Type": type });
+      const headers: Record<string, string> = { "Content-Type": type, "X-Content-Type-Options": "nosniff" };
+      if (urlPath.startsWith("/assets/")) headers["Cache-Control"] = "public, max-age=31536000, immutable";
+      else if (file === index) headers["Cache-Control"] = "no-cache";
+      return c.body(new Uint8Array(body), 200, headers);
     });
   }
 

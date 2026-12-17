@@ -73,7 +73,7 @@ const runBody = JSON.stringify({
 function startRun(app: ReturnType<typeof makeApp>["app"], ip: string, byok?: string) {
   return app.request("/api/runs", {
     method: "POST",
-    headers: { "content-type": "application/json", "fly-client-ip": ip, ...(byok ? { [BYOK_HEADER]: byok } : {}) },
+    headers: { "content-type": "application/json", "x-forwarded-for": ip, ...(byok ? { [BYOK_HEADER]: byok } : {}) },
     body: runBody,
   });
 }
