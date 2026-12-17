@@ -207,7 +207,7 @@ function EvidenceCard({ onOpenBenchmark }: Pick<Stage1Props, "onOpenBenchmark">)
     >
       <div>
         <p className="text-[11px] font-mono uppercase tracking-wider text-stone-500" data-slot="evidence-kicker">Evidence</p>
-        <h2 className="mt-1 font-serif text-2xl leading-snug text-stone-900" data-slot="evidence-title">Proven, not promised.</h2>
+        <h2 className="mt-1 font-serif text-2xl leading-snug text-stone-900" data-slot="evidence-title">Measured verification</h2>
         <dl className="mt-4 divide-y divide-stone-100 border-y border-stone-100">
           {items.map((item) => (
             <div key={item.tag} className="flex items-baseline gap-3 py-2.5">
@@ -242,7 +242,7 @@ function Hero(props: Stage1Props) {
         <section className="flex flex-col gap-5 rounded-lg border border-stone-200 bg-white p-5 lg:col-span-7" data-slot="hero-card">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800" data-slot="hero-badge">
-              Powered by Fireworks Nexus Auto · Verified by LibreOffice Calc
+              Fireworks Nexus Auto · LibreOffice Calc oracle
             </span>
             <h1 className="mt-3 max-w-xl font-serif text-4xl leading-[1.1] tracking-tight text-stone-900 sm:text-5xl" data-slot="hero-title">
               Turn any Excel workbook into a verified web app.

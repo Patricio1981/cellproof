@@ -250,7 +250,7 @@ function RaceCard({ run }: { run: RunState }) {
           data-testid="single-shot-tie-note"
         >
           {
-            "Single-shot also passed this run with 0 divergences. The tournament's value is aggregate reliability across diverse workbooks — see Stage 4 Benchmark (8/10 vs 2/10 verified, 99.4% vs 93.4% paired cases)."
+            "Single-shot also reached 0 divergences on this workbook. See Stage 4 Benchmark for cross-workbook results (8/10 vs 2/10 verified, 99.4% vs 93.4% paired cases)."
           }
         </p>
       )}

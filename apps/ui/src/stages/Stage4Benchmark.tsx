@@ -377,10 +377,8 @@ export function Stage4Benchmark({ fetchReport }: Stage4Props) {
               <span className="font-semibold">
                 {formatInt(uf.ultraFastCalls)}/{formatInt(uf.totalCalls)} Nexus calls ran on Ultra-fast models ({pct}%).
               </span>{" "}
-              Speed buys reliability here: measured single-shot latencies of 22.6s–89.2s still fail 8/10 workbooks
-              while the tournament verifies 8/10, and {formatInt(uf.ultraFastCalls)}/{formatInt(uf.totalCalls)} Nexus
-              calls on Ultra-fast models make parallel multi-branch generation with counterexample repair practical in
-              minutes.
+              Single-shot latencies ranged 22.6s–89.2s (2/10 verified) vs tournament 8/10 verified across the same
+              oracle suites.
             </p>
           );
         })()}

@@ -328,9 +328,9 @@ describe("Stage 4 — Ultra-fast call share and speed-vs-reliability tradeoff (r
     const note = screen.getByTestId("benchmark-ultrafast-tradeoff");
     expect(note).toHaveTextContent("60/93 Nexus calls ran on Ultra-fast models");
     expect(note).toHaveTextContent("22.6s–89.2s");
-    expect(note).toHaveTextContent("fail 8/10 workbooks");
-    expect(note).toHaveTextContent("parallel multi-branch");
-    expect(note).toHaveTextContent("counterexample repair");
+    expect(note).toHaveTextContent("(2/10 verified) vs tournament 8/10 verified");
+    expect(note).toHaveTextContent("across the same oracle suites");
+    expect(note).not.toHaveTextContent("Speed buys reliability");
     expect(note).not.toHaveTextContent("15 s");
     expect(note).not.toHaveTextContent("10+ min");
   });

@@ -145,7 +145,9 @@ describe("Stage 4 — honest methodology copy, dynamic Ultra-fast share and dark
     await screen.findAllByTestId("benchmark-row");
     const note = screen.getByTestId("benchmark-ultrafast-tradeoff");
     expect(note).toHaveTextContent("2/5 Nexus calls ran on Ultra-fast models (40%)");
-    expect(note).toHaveTextContent("and 2/5 Nexus calls on Ultra-fast models make parallel multi-branch");
+    expect(note).toHaveTextContent(
+      "Single-shot latencies ranged 22.6s–89.2s (2/10 verified) vs tournament 8/10 verified across the same oracle suites.",
+    );
     expect(note).not.toHaveTextContent("60/93");
   });
 
@@ -221,7 +223,7 @@ describe("Stage 2 — single-shot tie note", () => {
     render(<Stage2Tournament run={verifiedTieRun(0)} onOpenApp={vi.fn()} />);
     const note = screen.getByTestId("single-shot-tie-note");
     expect(note).toHaveTextContent(
-      "Single-shot also passed this run with 0 divergences. The tournament's value is aggregate reliability across diverse workbooks — see Stage 4 Benchmark (8/10 vs 2/10 verified, 99.4% vs 93.4% paired cases).",
+      "Single-shot also reached 0 divergences on this workbook. See Stage 4 Benchmark for cross-workbook results (8/10 vs 2/10 verified, 99.4% vs 93.4% paired cases).",
     );
     expect(note.className).toContain("sm:col-span-2");
   });
