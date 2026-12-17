@@ -149,9 +149,9 @@ html[data-theme="swiss"] [data-slot="hero-card"] {
 }
 html[data-theme="swiss"] [data-slot="hero-title"] {
   font-family: var(--font-serif);
-  font-size: clamp(2.85rem, 5.2vw, 3.85rem);
-  line-height: 1.02;
-  letter-spacing: -0.025em;
+  font-size: clamp(1.55rem, 2.2vw, 2.05rem);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
   color: #111111;
 }
 html[data-theme="swiss"] [data-slot="hero-badge"] {

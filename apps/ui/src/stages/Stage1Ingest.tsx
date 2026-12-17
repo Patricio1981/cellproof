@@ -245,13 +245,12 @@ function Hero(props: Stage1Props) {
             <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800" data-slot="hero-badge">
               Fireworks Nexus Auto · LibreOffice Calc oracle
             </span>
-            <h1 className="mt-3 max-w-xl font-serif text-4xl leading-[1.1] tracking-tight text-stone-900 sm:text-5xl" data-slot="hero-title">
-              Migrate Excel logic to code you own — with proof it matches.
+            <h1 className="mt-2 text-2xl font-semibold leading-snug tracking-tight text-stone-900 sm:text-3xl" data-slot="hero-title">
+              Excel model → tested TypeScript code, verified against LibreOffice
             </h1>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-stone-600" data-slot="hero-copy">
-              Upload most business .xlsx workbooks (pricing, commissions, tariffs) to get readable,
-              dependency-free TypeScript, a standalone offline calculator, and tests verified case by case
-              against real LibreOffice Calc.
+            <p className="mt-1.5 text-sm leading-relaxed text-stone-600" data-slot="hero-copy">
+              Load a demo workbook or upload most business .xlsx files to inspect formulas, verify
+              equivalence, and export standalone code and tests.
             </p>
           </div>
 
